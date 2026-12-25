@@ -1,0 +1,7 @@
+case        lower_ps   upper_ps
+box         48.5600    65.8800
+fast        50.6700    50.7950
+slow        60.7600    60.8900
+long        48.0900    68.7100
+longfast    51.1800    51.7400
+longslow    61.4300    62.0400

@@ -1,306 +1,330 @@
 \documentclass[10pt,letterpaper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=1.12in,top=0.82in,bottom=0.85in]{geometry}
+\usepackage[margin=1.08in,top=.82in,bottom=.88in]{geometry}
 \usepackage{amsmath,booktabs,xcolor}
 \definecolor{teal}{RGB}{0,90,94}
 \definecolor{ink}{RGB}{23,44,66}
 \usepackage[colorlinks=true,urlcolor=teal,linkcolor=teal,
- pdftitle={Certified first-passage delay in an eight-inverter path},pdfauthor={dIHlHIb}]{hyperref}
+ pdftitle={Certified first-passage delay in coupled CMOS paths},pdfauthor={dIHlHIb}]{hyperref}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt plus 1pt minus 1pt}
 \setlength{\emergencystretch}{1em}
 \newcommand{\heading}[1]{\par\addvspace{6pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
 \newcommand{\topline}[2]{{\small\sffamily\bfseries\color{teal} #1\hfill #2\par}
-{\color{teal}\hrule height 0.7pt}\vspace{6pt}}
+{\color{teal}\hrule height .7pt}\vspace{6pt}}
 \newcommand{\bigtitle}[1]{{\sffamily\bfseries\LARGE\color{ink}#1\par}\vspace{1pt}}
 \newcommand{\refn}[1]{\hyperlink{citation#1}{[#1]}}
-\newcommand{\refitem}[3]{\par\noindent\hangindent=1.9em\hangafter=1\makebox[1.9em][l]{\hypertarget{citation#1}{[#1]}}\href{#2}{#3}}
+\newcommand{\refitem}[3]{\par\noindent\hangindent=2.35em\hangafter=1\makebox[2.35em][l]{\hypertarget{citation#1}{[#1]}}\href{#2}{#3}}
 \DeclareMathSizes{10}{10}{7}{7}
 \DeclareMathSizes{9}{9}{7}{7}
 \pagestyle{plain}
-\linespread{1.19}
+\linespread{1.13}
+\renewcommand{\arraystretch}{1.13}
 \raggedbottom
 \begin{document}
 \setlength{\abovedisplayskip}{6pt}
 \setlength{\belowdisplayskip}{6pt}
-\topline{CIRCUIT TIMING \quad / \quad RESEARCH NOTE}{dIHlHIb}
-{\sffamily\bfseries\fontsize{23}{26}\selectfont\color{ink}Certified first-passage delay in an\\eight-inverter path\par}
-\smallskip
-This timing benchmark uses a simple square-law transistor model for research.
-We ask how long the last inverter can take to reach half supply when each of
-sixteen devices has its own unknown, fixed threshold offset of up to 30\,mV.
-The resulting bounds can test timing tools. The model is unsuitable for production design.
+\topline{CIRCUIT TIMING \quad / \quad VERSION 2}{dIHlHIb}
+{\sffamily\bfseries\fontsize{23}{26}\selectfont\color{ink}Certified first-passage delay\\in coupled CMOS paths\par}
+\heading{Abstract}
+How long can a signal take to pass through eight gates? We bound the
+first half-supply crossing with a separate fixed threshold offset of up to
+30\,mV per transistor. In a square-law inverter chain, .10\,fF coupling
+defeats both corners ordered at zero coupling. We then combine an EKV
+current law with drain-induced barrier lowering (DIBL), a quasi-static
+charge partition and custom loads. The charge derivatives are non-reciprocal.
+This research benchmark omits velocity saturation and channel length modulation.
+For eight EKV-based inverters the delay interval has width less than $1.739$
+times the true spread. Replacing two stages by a NAND and a NOR adds two
+dynamic internal nodes and raises the bound on that factor to $2.128$.
+Integer checks of moving bounds and separate feasible points certify
+the comparisons.
 
-\heading{Prior work}
-Horowitz bounded waveforms in nonlinear MOS networks \refn{1}.
-Zukowski developed bounding methods for digital MOS simulation
-\refn{2}. Jiang and Wing bounded transient responses by monotone waveform
-relaxation under hypotheses on differential-algebraic systems \refn{3}.
-TACO treated coupling via effective capacitances and timing windows \refn{4}.
-Statistical static timing can propagate correlated and independent sources of
-variation in a first-order delay model \refn{5}. Its distributional question
-differs from a universal first-passage guarantee.
+\heading{Prior work and scope of the contribution}
+Horowitz bounded nonlinear MOS waveforms, including effects of internal
+nodes \refn{1}. Zukowski studied bounds for digital MOS simulation \refn{2}.
+Jiang and Wing used monotone waveform relaxation for differential-algebraic
+systems \refn{3}. TACO used timing windows and effective capacitances
+\refn{4}. Statistical timing accounts for coupling and process variation
+\refn{5} and can propagate correlated and independent sources
+\refn{6}. Here the question is coverage of every fixed vector.
 
-Monotone control systems compare ordered inputs \refn{6}. Mixed monotonicity
-uses a higher-dimensional ordered system to bound trajectories \refn{7}.
-Continuous convex enclosures via differential inequalities \refn{8}, circuit
-reachability by face projections in COHO \refn{9}, Taylor-model flowpipes in
-Flow* \refn{10} and interval refinement using auxiliary variables \refn{11}
-are established. Song et al.\ used zonotopes for SRAM robustness under transistor
-threshold variation \refn{12}.
+Monotone control systems compare ordered inputs \refn{7}. Mixed
+monotonicity can bound trajectories in a larger system \refn{8}.
+COHO uses face projections for circuits \refn{9}\,\refn{10}.
+Other approaches include support-function differential inequalities
+\refn{11}, Taylor models in Flow* \refn{12} and interval refinement with
+auxiliary variables \refn{13}. Song et al.\ used reachability for SRAM
+robustness under threshold variation \refn{14}.
 
-\heading{What this example adds}
-We use the coefficients of a backward capacitance elimination to select eight
-extra linear observations. They cancel the upstream current terms in the
-transformed derivatives. We keep the voltage bounds as well. The contribution
-is a reproducible instance with a proof over the full parameter box and a
-strict counterexample to reusing the two corners ordered at zero coupling.
-We found no prior result for these particular bounds. We claim no priority
-for the general enclosure method.
+The contribution is the choice of adjacent voltage combinations, the
+checkable examples below and the corner counterexample. We found no earlier
+proof of these specific bounds. The invariance argument and the device
+ingredients build on established work.
 
 \begin{center}
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{@{}lcrrc@{}}
+\begin{tabular}{@{}lrrrc@{}}
 \toprule
-Link & Cells & All delays (ps) & Worst delay (ps) & Width / spread \\
+Path and model & Offsets & All delays (ps) & Spread at least (ps) & Width/spread\\
 \midrule
-0.10 fF & 1 & $[38.900,49.2625]$ & $[47.71,49.2625]$ & $<1.272$\\
-0.18 fF & 5 & $[41.200,58.550]$ & $[51.93,58.550]$ & $<1.928$\\
+Square law, .10 fF &16& $[38.900,49.2625]$&8.150&$<1.272$\\
+Square law, .18 fF &16& $[41.200,58.550]$&9.000&$<1.928$\\
+EKV inverters &16& $[48.56,65.88]$&9.965&$<1.739$\\
+EKV mixed &20& $[48.09,68.71]$&9.690&$<2.128$\\
 \bottomrule
 \end{tabular}
 \end{center}
-Worst means supremum. Width is the length of the reported all-delay
-interval. Spread is the true supremum minus infimum at the same
-coupling. Both rows follow from strict, continuous-time inequalities and
-separate point witnesses. Neither needs a globally optimal witness.
+Spread means the supremum of delay minus its infimum within a row.
+We divide the reported width by a proved lower bound on spread.
+The comparison requires no optimality assumption about the points.
 
 \vfill
-{\small\textbf{Review status.} The proofs, programs and text were produced with heavy use
-of AI systems. Two independent AI reviews re-derived the main proof steps. The first also wrote a separate exact checker and simulator. No human expert or journal has
-reviewed this work.\par}
+{\small\textbf{Review status.} The proofs, programs and text were produced with heavy use of AI systems. Independent AI reviews re-derived the main proof steps for both models. One produced the integer checkers and a separate physical-charge simulator. A further review tested the derivations on small cases with separate programs. No human expert or journal has reviewed this work.\par}
 
 \newpage
-\topline{MODEL}{01 \quad / \quad DYNAMICS}
-\bigtitle{The experiment and the two corners}
-Time is in ps, potential in V. The input $u(t)=\min(t/10,1)$ for $t\ge0$
-rises to a 1\,V supply. For stages $i=1,\ldots,8$, let $x_i$ be physical
-voltage on even stages and one minus voltage on odd stages. Initially
-$x_i=0$. Set $x_0=u$ and use $x_9=0$ only to omit a missing neighbor.
-For a fixed threshold vector $\theta$, define
+\topline{SQUARE LAW}{01 \quad / \quad EXPERIMENT}
+\bigtitle{What fails when the gates are coupled}
+Use V, ps, fF, mA and fC. The input $u(t)=\min(t/10,1)$ rises from
+zero to the 1\,V supply. Number outputs $1,\ldots,8$ and let $x_i$
+be physical voltage at even stages and one minus voltage at odd stages.
+Set $x_0=u$ and prescribe $x_i(0)=0$. For each fixed threshold vector
+$\theta$ define
 \[
- T(\theta)=\inf\{t\ge0:x_8(t)\ge 1/2\},\qquad D(\theta)=T(\theta)-5.
+ T_*(\theta)=\inf\{t\ge0:x_8(t)\ge1/2\},\qquad D(\theta)=T_*(\theta)-5 .
 \]
-The trigger is the input midpoint. Equality counts even if the output
-subsequently retreats.
+Equality counts even if the output retreats. Time zero starts the ramp. Its midpoint triggers the delay measurement. These conventions
+also apply to the charge model.
 
-\heading{Device and load}
-Each stage has driver and opponent threshold magnitudes $a_i,b_i$.
-All sixteen coordinates vary freely in $[0.32,0.38]$ V. On odd stages the
-driver is nMOS and the opponent pMOS, with rates $(n_i,p_i)=(0.56,0.42)$.
-Even stages exchange the types and rates. The symbols $n_i,p_i$ designate
-roles, with units $(\mathrm{V\,ps})^{-1}$ after normalization. Put
+\heading{First model}
+At every stage the driver and opponent have independent threshold
+magnitudes $a_i,b_i\in[.32,.38]$. At odd stages the driver is nMOS
+and the opponent pMOS. Even stages reverse the types. The respective
+device constants $k$ are .56 for nMOS and .42 for pMOS in mA/V$^2$.
+With $h(z)=\max(0,z)^2$, define
 \[
- h(z)=\max(z,0)^2,\qquad I_k(g,d)=k\{h(g)-h(g-d)\},
+ I_k(g,d)=k[h(g)-h(g-d)],\qquad
+ F_i(v,x)=I_{k_d}(v-a_i,1-x)-I_{k_o}(1-v-b_i,x),
 \]
-\[
- F_i(v,x)=I_{n_i}(v-a_i,1-x)-I_{p_i}(1-v-b_i,x).
-\]
-This level-1 law includes reverse conduction, since
-$I_k(g,d)=-I_k(g-d,-d)$. We omit body effect and channel-length modulation.
-Voltages are never clipped.
-
-The diagonal capacitance is 1\,fF per node, including each incident link of
-$c$ fF to an adjacent stage or the input. The balance goes to ground.
-Alternating the physical voltage signs turns the negative off-diagonal
-entries positive. Hence
+where $k_d,k_o$ denote the driver and opponent. Reverse conduction is
+included since $I_k(g,d)=-I_k(g-d,-d)$. Each node has 1\,fF total
+diagonal capacitance including its links of $c$ fF to neighbors
+and the input where present. The balance goes to ground.
+Alternating the voltage signs makes the off-diagonals positive. Thus,
+with the missing last neighbor omitted,
 \[
  c\dot x_{i-1}+\dot x_i+c\dot x_{i+1}=F_i(x_{i-1},x_i).
 \]
-Writing $M$ for the internal tridiagonal matrix and $A=M^{-1}$ gives
-$\dot x=AF-cA_{:1}\dot u$. Strict diagonal dominance holds for $0\le c<1/2$.
-The vector field is locally Lipschitz in the state and continuous on each
-side of the ramp knot, with one-sided extensions.
+For $0\le c<1/2$ the internal matrix $M$ is symmetric positive definite
+by diagonal dominance. Write $A=M^{-1}$, so
+$\dot x=AF-cA_{:1}\dot u$. Initially all currents vanish and
+$\dot x_1(0^+)=-cA_{11}/10<0$ for $c>0$. Rail clipping changes the problem.
 
-At $t=0$ every current vanishes. Since $M$ is symmetric positive definite
-(by strict diagonal dominance with positive diagonal), $A_{11}>0$.
-Thus $\dot x_1(0^+)=-c A_{11}/10<0$ for $c>0$. A method assuming all
-the voltages remain within the rails would fail immediately.
+\heading{Why test the two ordered corners?}
+For $c=0$ the constants 0 and 1 are scalar lower and upper solutions
+since $F_i(v,0)\ge0\ge F_i(v,1)$. Throughout $[0,1]$, $F_i$ is nondecreasing
+in $v,b_i$ and nonincreasing in $a_i$ by the signs on page 4.
+Compare two solutions ordered in gate and parameters. The positive part
+of the less favored output minus the other starts at zero and has
+derivative at most a Lipschitz constant times itself almost everywhere.
+It stays zero. Induction orders the stages and hence their first hits.
 
-\heading{Why this corner pair is a plausible test}
-At $c=0$, $F_i(v,0)\ge0$ and $F_i(v,1)\le0$. Scalar comparison with the
-constant rails keeps every output in $[0,1]$. There $F_i$ increases weakly
-with $v,b_i$ and decreases weakly with $a_i$, as the derivative signs on
-page 4 show. If the input and parameters favor the second of two solutions,
-the positive part of the first minus the second has derivative at most a
-Lipschitz constant times itself almost everywhere. It starts at zero and
-stays zero. Induction through the chain orders all voltages and hence the
-first hits. These hits are finite. Once the gate stays above $0.9$, the
-opponent is off and, for $x\le0.9$, the drive is at least
-$0.42(0.52^2-0.42^2)>0$. Each stage in turn therefore passes $0.9$ and stays
-above it. Thus $(a_i,b_i)=(0.32,0.38)$ throughout minimizes delay and
-$(0.38,0.32)$ throughout maximizes it at zero coupling. With coupling, the
-signed inverse mixes currents, and the comparison no longer applies.
+Once a gate stays above .9, the opponent is off. For $x\le.9$ the
+driver supplies at least $.42(.52^2-.42^2)>0$. Each stage therefore
+reaches .9 in finite time and stays above it thereafter. The repeated
+pair $(.32,.38)$ minimizes delay at $c=0$ and $(.38,.32)$ maximizes it.
+At $c=.10$ two feasible points beat those corners.
+
+\heading{Point certificates at .10 fF}
+{\small The bars are rigorous delay intervals. The two panels have separate
+origins and equal scales. The gaps prove the strict comparisons on page 5.\par}
+\begin{center}
+\setlength{\unitlength}{1pt}
+\begin{picture}(444,76)
+\put(0,62){\small\bfseries Earlier by at least .090 ps}
+\put(228,62){\small\bfseries Later by at least .135 ps}
+\put(0,42){\small Ordered}
+\put(0,25){\small All low}
+\put(228,42){\small Ordered}
+\put(228,25){\small All high}
+\put(55,14){\line(1,0){150}}
+\put(283,14){\line(1,0){150}}
+\multiput(55,11)(30,0){6}{\line(0,1){5}}
+\multiput(283,11)(30,0){6}{\line(0,1){5}}
+{\color{ink}\put(145,43){\rule{30pt}{5pt}}\put(298,43){\rule{30pt}{5pt}}}
+{\color{teal}\put(79,26){\rule{12pt}{5pt}}\put(409,26){\rule{6pt}{5pt}}}
+\put(55,0){\makebox(0,8){\small 39.50}}
+\put(205,0){\makebox(0,8){\small 39.75}}
+\put(283,0){\makebox(0,8){\small 47.50}}
+\put(433,0){\makebox(0,8){\small 47.75}}
+\end{picture}
+\end{center}
 
 \newpage
-\topline{PROOF}{02 \quad / \quad INVARIANCE}
-\bigtitle{A continuous enclosure from moving faces}
+\topline{BOTH MODELS}{02 \quad / \quad THEOREM}
+\bigtitle{A sufficient test on moving faces}
+\heading{Contract}
+Sum terminal charges and currents by incidence, including loads. Fix all
+parameters during a run. Let $x$ contain every unknown node voltage,
+possibly reflected, and $u$ the prescribed voltages. Apply the same row
+signs to both sides. Let $F$ be net injection, $Q$ the resulting stored
+charge vector and $M=Q_x$, $B=Q_u$. Write $Q=Q(x,u;\theta)$ and
+$F=F(x,u;\theta)$ with no other time dependence. The equations are
+\[
+ \frac{dQ}{dt}=F,\qquad M\dot x=F-B\dot u .
+\]
+There are no hidden algebraic constraints or charge resets. Give a
+consistent initial state per parameter. Require continuous piecewise
+$C^1$ inputs with derivatives extending to each closed piece. On an open
+voltage neighborhood of the tested sets require $Q$ to be $C^1$ and
+$M,B,F$ locally Lipschitz jointly in the voltages for each fixed parameter.
 
-\heading{Eliminating downstream capacitances}
-Define $d_8=1$, $d_i=1-c^2/d_{i+1}$ for $i=7,\ldots,1$ and
-$w_i=c/d_i$. Backward induction gives $d_i>1/2$. Alongside $x_i$ observe
+Cover the compact parameter set by finitely many closed cells. In each cell take finitely many consecutive closed
+time slabs from zero, split at every input knot. For finitely many observations
+$r=a(t)x+b(t)u+c(t)$, including all state coordinates, supply ordered finite
+bounds $L_r,U_r$. Coefficients and bounds are continuous, $C^1$ on each
+closed piece with matching values at joins. Require initial containment.
+For every fixed parameter in the cell, certify on each slab a compact box containing all feasible state and input voltages
+throughout it, inside the regular domain, and prove $M$ nonsingular
+\emph{on the whole box}. Uniform interval elimination with pivots excluding
+zero suffices. No reciprocity assumption is needed.
+
+\heading{Face test and conclusion}
+For each such parameter and every state satisfying all bounds at each time, use that slab's one-sided rates, including
+at its endpoints, and enclose
+\[
+ \dot r=a M^{-1}(F-B\dot u)+b\dot u+\dot a x+\dot b u+\dot c .
+\]
+On $r=U_r$ require $\dot r<\dot U_r$. On $r=L_r$ require
+$\dot r>\dot L_r$. An outer enclosure of each face suffices. A proved
+empty face may be skipped. Then a unique solution exists throughout the
+mesh and remains enclosed. If the upper curve of the observed output is strictly below
+$1/2$ for $0\le t<a_*$ and the lower curve exceeds $1/2$ at $b_*\ge a_*$,
+then $T_*\in[a_*,b_*]$.
+
+\textbf{Proof.} Interval row operations enclose the exact operations by
+induction. Nonzero pivots imply invertibility. By continuity this extends
+locally, and $A^{-1}-C^{-1}=A^{-1}(C-A)C^{-1}$ gives local Lipschitz
+dependence. Local existence and uniqueness follow on each input piece.
+Initially zero slacks $U_r-r,r-L_r$ have positive right derivative,
+so finiteness gives a common interval of strict positivity, even at coincident faces. At any first subsequent zero the left
+derivative would be nonpositive, contradicting the face test even at
+the right endpoint. On the compact box the velocity is bounded, giving
+a limit at any finite obstruction and local continuation there. At joins the input and state are continuous.
+Restart with the right-hand slopes of the input, observation coefficients
+and bounds. The chain rule recovers the charge equation piecewise.
+Continuity and the strict prefix give first passage, even with later
+recrossings. For this experiment subtract 5\,ps and take the hull over cells. \hfill\rule{5pt}{5pt}
+
+\heading{Applying the contract}
+For the square law $Q=Mx+c\,u\,e_1$ up to a constant, where $e_1$ selects
+the first row. The current is locally Lipschitz since $h$ is $C^1$.
+For the charge model the formulas on pages 6--7 are analytic for diffusion
+voltages above $-1$ in bulk-relative coordinates. The checks on page 8
+supply the domain and inverse tests. In both cases the specified starting
+voltages determine the initial charges.
+
+\newpage
+\topline{SQUARE LAW}{03 \quad / \quad CONTINUOUS BOUNDS}
+\bigtitle{Two slope comparisons per face}
+\heading{Choosing observations}
+Let $d_8=1$, $d_i=1-c^2/d_{i+1}$ backwards and $w_i=c/d_i$.
+Then $d_i>1/2$ by induction. Alongside the voltages use
 \[
  y_i=x_i+w_i x_{i-1},\qquad
- \dot y_i=\sum_{j=i}^8 B_{ij}F_j,\qquad
- B_{ij}=\frac{(-c)^{j-i}}{d_i\cdots d_j}.
+ \dot y_i=\sum_{j=i}^8\frac{(-c)^{j-i}}{d_i\cdots d_j}F_j .
 \]
-Indeed $\dot y_8=F_8$. Insert
-$\dot x_{i+1}=\dot y_{i+1}-w_{i+1}\dot x_i$ into row $i$. This gives
-$d_i\dot x_i+c\dot x_{i-1}=F_i-c\dot y_{i+1}$, proving the formula after
-division. In particular $y_1$ contains $w_1u$, which cancels the input
-derivative. No $F_j$ with $j<i$ appears, though $F_i$ still needs its gate.
+Indeed, substituting $\dot x_{i+1}=\dot y_{i+1}-w_{i+1}\dot x_i$ gives
+$d_i\dot x_i+c\dot x_{i-1}=F_i-c\dot y_{i+1}$, starting with
+$\dot y_8=F_8$. This eliminates all earlier currents and the input rate
+from $\dot y_i$. In particular $w_1u$ in $y_1$ cancels the input term.
 
-\heading{Strict face test}
-On finitely many consecutive closed time pieces from zero, use continuous lower and upper
-bounds $L_r,U_r$ on every observation $r$ (all voltages, optionally all
-pairs). They must be ordered, finite and $C^1$ on each piece, have matching
-values at joins and contain the initial observations. Split at the input
-knot. For each fixed parameter vector and every feasible state at each time, require
-\[
- r=U_r\ \Longrightarrow\ \dot r<\dot U_r,\qquad
- r=L_r\ \Longrightarrow\ \dot r>\dot L_r .
-\]
-Use derivatives from within each piece, including at its ends. The dot on
-$r$ uses the ODE. An empty face imposes no obligation at that instant.
+For $w_i>0$ with pair bounds, on $x_i=U_{x_i}$ set $x_i$ to its face curve and use
+$x_{i-1}\le(U_{y_i}-U_{x_i})/w_i$. On $y_i=U_{y_i}$ use
+$x_i\ge U_{y_i}-w_i U_{x_{i-1}}$. Reverse the inequalities and use
+lower curves for lower faces. Here $L_{x_0}=U_{x_0}=u$. Dropping a
+restriction enlarges the face enclosure.
 
-\textbf{Proof of confinement.}
-Start the unique local solution in the closed set. Every active slack
-$U_r-r$ or $r-L_r$ has positive right derivative. The others are positive.
-Finiteness gives a common nonempty time interval of strict interior, even
-when both faces initially coincide or several are shared. A first later
-zero of any slack would have nonpositive left derivative, contradicting
-the test, including at the right endpoint. The solution cannot terminate
-early. The voltage bounds confine it to a compact set with bounded derivative,
-so it has a limit at a finite endpoint and local existence extends it.
-At joins the input and state are continuous. Restart with the right-hand slopes
-of both the input and the bounds.
-Induction proves confinement for the entire certified prefix.
+\heading{Maximizing one current}
+For $s=\pm1$, upper-bound $sF$ at each endpoint. Because
+$I_d=2k[g-d]_+$ and $I_g=2k([g]_+-[g-d]_+)$ has the weak sign of $d$,
+$F$ is nonincreasing in output $x$ everywhere. Use the low drain curve
+for $s=1$, high otherwise. Choose high $a$ if $s(1-x)<0$ and low
+otherwise, high $b$ if $sx\ge0$ and low otherwise. For $0\le x\le1$,
+$F$ is nondecreasing in gate $v$, so choose the corresponding endpoint.
+Outside the rails the hinges are $a,a+1-x,1-b,1-b-x$.
+Enumerate active squares. On each feasible closed piece,
+$Av^2-2Bv+C$ attains its maximum at an end or, for $A<0$,
+at $B/A$ if inside. Test all hinges and feasible vertices.
 
-\heading{Testing a face on a larger set}
-On a voltage face set $x_i$ equal to its face curve everywhere it occurs.
-For $i>1$, an upper face gives $x_{i-1}\le(U_{y_i}-U_{x_i})/w_i$ if pairs
-are used. A lower face gives the analogous lower limit with both $L$'s.
-On an upper pair face $x_i\ge U_{y_i}-w_i U_{x_{i-1}}$ and on a lower one
-$x_i\le L_{y_i}-w_i L_{x_{i-1}}$, with $L_{x_0}=U_{x_0}=u$.
-All these implications are pointwise for $c>0$. The checker uses every
-selected limit in every affected current. It may discard other dependencies,
-so even an infeasible face can cost a test. Overestimation can only make
-the strict comparison harder.
+\heading{Controlling interpolation error}
+In local time $z\in[0,1]$ use quadratic bounds
+$r=(1-z)^2r_0+2z(1-z)r_1+z^2 r_2$. At any instant express the
+actual gate as a mixture of its two limit curves and freeze that weight
+and the thresholds. Put $D(r)=|r_2-r_0|$ and
+$H(r)=|r_0-2r_1+r_2|/4$. Let $d,h_0$ be their maxima for the two
+gate limits, $e,g$ the maxima for gate plus chosen drain. Convexity
+extends these bounds to the mixture. Each square argument is a constant
+plus or minus one of these forms.
 
-For example, let $C_j$ be the coefficient of $F_j$ in a row, and $s$ be
-$+1$ on an upper face and $-1$ on a lower face. For each nonzero term we
-bound $\mathrm{sign}(sC_j)F_j$ above and multiply by $|C_j|$. Summing
-these bounds and adding the signed input term bounds $s\dot r$ above.
-The same state's currents need not attain the separate upper bounds.
-
-\newpage
-\topline{PROOF}{03 \quad / \quad ARITHMETIC}
-\bigtitle{How two slope tests cover a time step}
-
-For $m$ steps per ps write $z=mt-j\in[0,1]$ on step $j$. Each curve has
-three controls, $r(z)=(1-z)^2r_0+2z(1-z)r_1+z^2r_2$. Its time derivative
-interpolates $2m(r_1-r_0)$ and $2m(r_2-r_1)$. End controls become the
-next start controls exactly, starting from zero. The input derivative is
-$1/10$ on steps $j<10m$ and zero thereafter.
-
-The basis is nonnegative and sums to one. The checker verifies order on
-controls and checks every gate and drain range against $[-0.32,1.32]$.
-It selects a whole projected curve or keeps the original. It rounds projected
-lower controls down and upper controls up. If needed, it moves a projected
-control outward to the opposite control to restore order. Taking the
-tighter control separately at each index could exclude feasible values.
-
-\heading{Maximizing a signed current}
-Write $s=\pm1$. Since $I_d=2k[g-d]_+$ and
-$I_g=2k([g]_+-[g-d]_+)$ has the weak sign of $d$, $F$ is nonincreasing in
-the drain $x$ everywhere. Use the lower drain curve for $s=1$ and the upper
-for $s=-1$. At an endpoint maximize $sF$ by choosing high $a$ if
-$s(1-x)<0$ and low otherwise, high $b$ if $sx\ge0$ and low otherwise.
-Thus reverse current changes the threshold choice below zero and above one.
-
-Within the rails $F$ is nondecreasing in the gate $v$. Outside, split its
-interval at $a,a+1-x,1-b,1-b-x$. Each open piece has fixed active squares.
-On its closure maximize $Av^2-2Bv+C$ by testing the ends and $B/A$ when
-$A<0$ and the vertex lies inside. The vertex value is $C-B^2/A$.
-The same calculation handles either rail and either sign.
-
-\heading{A bound between endpoints}
-For any instant, express the feasible gate as a mixture of the two gate
-limits. Hold that weight and the thresholds fixed in an auxiliary curve
-through the instant. For a curve $r$ put
-$D(r)=|r_2-r_0|$ and $H(r)=|r_0-2r_1+r_2|/4$. Let $d,h_0$ be the maxima of
-$D,H$ over the two gate curves and $e,g$ those for gate plus the chosen
-drain curve. These bounds hold for the mixture by convexity.
-
-Each square argument is a constant plus or minus one of those two forms.
 For a quadratic, subtracting its chord gives $z(1-z)(2r_1-r_0-r_2)$.
-Its deviation from its chord is bounded by $H$, since $z(1-z)\le1/4$.
-For example $v-a+x-1\le 1.32-.32+1.32-1=1.32$.
-The other three arguments have the same upper bound or smaller, so $h$ is
-3-Lipschitz here.
-On a chord the interpolation error of $h$ is at most $z(1-z)D^2$.
-Indeed $h'$ is 2-Lipschitz, so tangent remainders about the interpolated
-argument are bounded by squared distance. Averaging the two Taylor
-formulas cancels their linear terms. Summing gives the padding
-\[
- K=0.98\left(3(h_0+g)+(d^2+e^2)/4\right).
-\]
-Interpolating the two endpoint maxima of $sF$ and adding $K$ therefore
-bounds it everywhere, even if the maximizers or conducting regions change.
-Signed row sums and the constant feed term preserve affine bounds.
-Strict comparison at both ends now suffices.
+The deviation is at most $H$, since $z(1-z)\le1/4$.
+Checked voltage controls in $[-.32,1.32]$ put all four arguments at
+most $1.32$. For example $v-a+x-1\le1.32-.32+1.32-1=1.32$.
+Thus $h$ is 3-Lipschitz on the required domain. Along a chord the error in $h$
+is at most $z(1-z)D^2$ since $h'$ is 2-Lipschitz. Expand at the
+interpolated argument and average the endpoint Taylor bounds to cancel
+the linear terms. Thus the interpolated maxima of $sF$ plus
+$.98[3(h_0+g)+(d^2+e^2)/4]$ bound it at every instant.
 
 \newpage
-\topline{EVIDENCE}{04 \quad / \quad REPLAY}
-\bigtitle{First passage and the width guarantee}
+\topline{SQUARE LAW}{04 \quad / \quad EVIDENCE}
+\bigtitle{A strict defeat of both corners}
+\heading{Integer replay}
+For $m$ steps per ps, the barrier derivative is affine between
+$2m(r_1-r_0)$ and $2m(r_2-r_1)$. End controls become the next starts
+exactly, initially zero. Voltage controls are integers in units of
+$1/S$\,V with $S=10^{12}$. Since $20m$ divides $S$, the input
+controls are exact. The ramp rate is $.1$
+before 10\,ps, zero afterwards. The nonnegative basis sums to one.
+Order on controls suffices. When projecting, round lower controls down,
+upper controls up. Restore control order only by loosening the proposed
+curve. Choose a whole alternative curve or retain the original. Mixing
+individually tighter controls could exclude a feasible state.
 
-\heading{What the program checks}
-Run \texttt{python3 -B verify.py}. The twelve files contain 41,029 steps.
-Each case fixes its own $c$, step rate, observations and threshold box in
-the checker. Voltage controls are integers in units $1/S$, $S=10^{12}$.
-The input controls at $j,j+1/2,j+1$ in step units are exact since $20m$
-divides $S$. The checker solves for $A$ over the rationals, checks $AM=I$,
-forms the pair rows by addition and checks cancellation including $\dot u$.
+For an upper face take $\sigma=1$, for a lower face $\sigma=-1$.
+For row coefficient $a_j$ bound $\mathrm{sign}(\sigma a_j)F_j$ as on
+page 4, multiply by $|a_j|$ and sum. Add the signed input term.
+Comparing the two resulting endpoints strictly against the signed
+barrier derivatives proves the test for the entire step.
 
-The signed endpoint current is rounded up in units $1/(100S^2)$. For a
-quadratic vertex this is integer $C-\lfloor B^2/A\rfloor$ in the scaled
-polynomial. Multiplication by four puts this and $K$ in units $1/(400S^2)$.
-After clearing the positive row denominator $q$, the right side for the
-upper test on $s r$ is $s\,800mSq$ times the relevant integer control
-difference, with $s=1$ on upper faces and $s=-1$ on lower faces. Equality
-fails. These operations use unbounded integers. No floating solver is trusted.
-The machine checks these finite comparisons, not the calculus that
-makes them sufficient.
+The checker uses $p_0=1,p_1=100,p_i=100p_{i-1}-(100c)^2p_{i-2}$,
+the determinants of leading blocks of $100M$. Thus
+$d_i=p_{9-i}/(100p_{8-i})$. Multiplying back by $M$ checks the
+inverse and the rows for $y$. The signed
+current uses scale $100S^2$ with vertex $C-B^2/A$ rounded up.
+Multiply by four, include the interpolation padding at scale $400S^2$,
+then round upwards to scale $10^{17}$ before the integer row comparisons.
+For row denominator $q$, compare the signed numerator sum, including
+the input, with $\sigma\,2m(10^{17}/S)q$ times the integer control
+difference. Equality fails.
 
-\heading{Passage and parameter coverage}
-Let $j$ be the first step with an upper $x_8$ control at least $1/2$.
-All earlier steps are strictly below by the convex hull property. Let $k/m$
-be the first grid endpoint with lower $x_8$ strictly above $1/2$. By
-continuity, $D$ belongs to $[j/m-5,k/m-5]$. A later recrossing cannot
-invalidate this argument. The two tests must apply to the same trajectory.
+\heading{Which times and parameters are covered?}
+Take the start of the first step with any upper $x_8$ control at least
+$.5$, and the first endpoint with lower $x_8>.5$. The convex hull property excludes any earlier
+touch. If the two grid indices are $j,k$, delay lies in
+$[j/m-5,k/m-5]$\,ps. One full cell at
+$.10$ uses $m=80$. At $.18$ split the first two driver thresholds at
+$.35$, splitting the third only in the high--high cell. Write 0 and 1
+for the closed low and high halves. All other coordinates remain free.
+Each fixed vector stays in one cell throughout. The checker tests coverage of all eight half-boxes. Cells and the two
+ordered corners use $m=40$, other points $m=100$. Points use voltages
+alone.
 
-At $c=0.10$ one box uses $m=80$. At $c=0.18$ bisect $a_1,a_2$, then
-bisect $a_3$ only in their high--high cell. Write 0 for $[0.32,0.35]$ and
-1 for $[0.35,0.38]$. All unspecified coordinates keep their full ranges.
-Every fixed vector belongs to at least one closed cell for its entire run.
-All eight closed half-boxes on the first three drivers are checked for
-containment. Cell and ordered-corner runs use $m=40$, other points $m=100$.
-
-\begin{center}
-\small
+\begin{center}\small
 \begin{tabular}{@{}lrr@{\qquad}lrr@{}}
 \toprule
-Point $(a_i,b_i)$ & $c$ & Delay (ps) & Cell & $c$ & Delay (ps) \\
+Repeated $(a_i,b_i)$ & $c$ & Delay (ps) & Cell & $c$ & Delay (ps)\\
 \midrule
 $(.32,.32)$ & .10 & $[39.54,39.56]$ & 00 & .18 & $[41.200,57.600]$\\
 $(.38,.38)$ & .10 & $[47.71,47.72]$ & 01 & .18 & $[41.700,58.550]$\\
@@ -309,56 +333,332 @@ $(.38,.32)$ & .10 & $[47.525,47.575]$ & 110 & .18 & $[42.275,57.150]$\\
 $(.32,.32)$ & .18 & $[42.92,42.93]$ & 111 & .18 & $[42.750,57.975]$\\
 $(.38,.38)$ & .18 & $[51.93,51.95]$ & Hull & .18 & $[41.200,58.550]$\\
 \bottomrule
-\end{tabular}
-\end{center}
-At .10, $39.56<39.650$ and $47.71>47.575$ strictly defeat the ordered pair.
-The slow lower endpoints bound the respective suprema from below, and the
-all-delay upper endpoints bound them from above. Subtracting the fast
-\emph{upper} from the slow \emph{lower} endpoint bounds the spreads from
-below. Thus width divided by spread is at most
-\[
- \frac{49.2625-38.900}{47.71-39.56}=\frac{829}{652}<1.272,\qquad
- \frac{58.550-41.200}{51.93-42.93}=\frac{347}{180}<1.928 .
-\]
+\end{tabular}\end{center}
+At $.10$, $39.56<39.650$ and $47.71>47.575$. Subtracting the fast upper from the
+slow lower endpoint bounds the spreads from below by $8.15$ and $9.00$\,ps.
+The ratios are at most
+$10.3625/(47.71-39.56)=829/652$ and $17.35/(51.93-42.93)=347/180$.
+The slow lower endpoints and full upper endpoints also bracket the two
+suprema in $[47.71,49.2625]$ and $[51.93,58.550]$\,ps.
 
 \newpage
-\topline{SCOPE}{05 \quad / \quad FURTHER READING}
-\bigtitle{Limits and sources}
+\topline{CHARGE MODEL}{05 \quad / \quad DEVICE LAW}
+\bigtitle{EKV current with a chosen charge model}
+\heading{A published specialization}
+Use n-like bulk-relative voltages $G,D,S$. For pMOS subtract each
+physical voltage from the supply and negate physical terminal currents
+and charges relative to the n-like formulas. Put $U=.025$,
+$\alpha=.06$, $\beta=1-\alpha$ and threshold magnitude $T\in[.32,.38]$
+independently for every transistor. With the same type constants $k$,
+\[
+ P=G-T+\alpha(D+S),\quad 2q(w)+\log q(w)=w/U,\quad
+ H(w)=4U^2(q(w)^2+q(w)),
+\]
+\[
+ q_s=q(P-S),\qquad q_d=q(P-D),\qquad I=k[H(P-S)-H(P-D)] .
+\]
+This is the symmetric DIBL construction of Enz \refn{15}, with unit slope
+factor, normalized forward and reverse currents $q^2+q$ and specific
+current $4kU^2$. The only conduction current is the channel current, counted positive from drain to source in the n-like convention. The logarithmic relation has a unique positive
+analytic solution since its left side increases from $-\infty$ to
+$\infty$ with positive derivative. Differentiation gives
+\[
+ q'=\frac{40q}{1+2q},\quad H'=4Uq,\quad H''=\frac{4q}{1+2q}<2 ,
+\quad
+ \frac{(I_D,I_S,I_G)}{4Uk}=
+ (\alpha q_s+\beta q_d,-\beta q_s-\alpha q_d,q_s-q_d).
+\]
+Here subscripts on $I$ mean partials. To maximize $I$, take the largest
+$D$ and smallest $S$ first. Then take the largest $G-T$ for $D\ge S$
+and the smallest otherwise, since $q$ is increasing. To minimize, take
+the smallest $D$ and largest $S$, then reverse the gate rule at these
+new endpoints. This covers reverse conduction. For fixed $D,S,T$ a gate interval of length $h$
+has current oscillation at most $2k|D-S|h$ by the bound on $H''$.
+
+\heading{Adapting a quasi-static partition}
+Set $X=q_s+1/2$, $Y=q_d+1/2$, $t=Y/(X+Y)$ and
+\[
+ W(X,Y)=\tfrac4{15}(X+Y)(2-2t+4t^2-t^3)-\tfrac12 .
+\]
+In Brinson \refn{16}, (6)--(9), (14)--(15), $\sqrt{1/4+q^2+q}=q+1/2$
+and the drain cubic is $2X^3+4X^2Y+6XY^2+3Y^3$. Dividing by
+$(X+Y)^2$ gives the displayed polynomial factor including $X+Y$.
+Use the separate diffusion charges at unit charge slope, with
+$C_0=.06$\,fF. Define
+\[
+ A_D=-C_0U W(X,Y)+.04(D-G),\qquad
+ A_S=-C_0U W(Y,X)+.04(S-G).
+\]
+Our gate balances these terms, $Q_G=-A_D-A_S$. Add
+$J(V)=.08(\sqrt{1+V}-1)$ at each diffusion, so
+$Q_D=A_D+J(D)$, $Q_S=A_S+J(S)$ and $Q_B=-J(D)-J(S)$.
+All four charges sum to zero. The intrinsic bulk charge is zero at
+every bias. We omit the report's bulk branches and equal redistribution.
+Combining this partition with the DIBL law, overlaps, junctions and
+loads is a benchmark choice.
+
+\newpage
+\topline{CHARGE MODEL}{06 \quad / \quad ASSEMBLY}
+\bigtitle{Keeping both sides of each coupling}
+\heading{From terminal charges to rows}
+Differentiating $W$ in $X,Y$ gives
+\[
+ (W_X,W_Y)=\tfrac4{15}(2-4t^2+2t^3,\ 8t-7t^2+2t^3).
+\]
+The factors decrease and increase respectively on $[0,1]$, by the
+signs of $-2t(4-3t)$ and $(1-t)(8-6t)$. The sum of the two $W$'s is
+$\frac43(X^2+XY+Y^2)/(X+Y)-1$, with derivatives
+$\frac43(1-t^2,1-(1-t)^2)$. Use these for the gate and swap arguments
+for the source. Multiply the two partials of the relevant expression by
+$C_0q_s/(1+2q_s)$ and $C_0q_d/(1+2q_d)$ respectively, negating both
+for a diffusion. Call the results $a,b$. The intrinsic row in $D,S,G$
+order is
+\[
+ (\alpha a-\beta b,\ \alpha b-\beta a,\ a+b).
+\]
+Add the two .04 overlap capacitors and $J'(V)=.04/\sqrt{1+V}$.
+At $D=S$ the $W$ partials are $1/3$ and $2/3$ and both sum partials are one. Put $r=C_0 q_s/(1+2q_s)>0$.
+Then $\partial_GQ_D=-.04-r$ while $\partial_DQ_G=-.04-.88r$.
+Even here replacing one off-diagonal by its transpose changes the model.
+
+For pMOS the two polarity signs in a charge derivative cancel.
+Changing to progress coordinates reverses the gate--diffusion entries
+in both directions, preserving the diffusion--diffusion entries.
+Add rows and columns at like nodes. Omit fixed-voltage columns and
+prescribed rows, retaining the input column $B$. Add an \emph{external}
+1\,fF shunt at each output. There is no other link or fixed total diagonal.
+
+\heading{Two eight-stage circuits}
+For each inverter, write $v=x_{i-1},x=x_i$. In $(G,D,S)$ order
+the driver sees $(v,1-x,0)$ and the opponent $(1-v,x,0)$. Their
+injections at $x$ are $+I$ and $-I$, respectively, with types as on
+page 2. Include the gate charges of the following stage.
+
+In the mixed path replace stage 2 by NAND2 with the other input high
+and stage 3 by NOR2 with the other input low. The switched series
+device is adjacent to the output. In each case the transition releases the series network. Keep
+the nMOS stack node voltage in the NAND and one minus the pMOS stack
+node voltage in the NOR as separate coordinates $z$, initially zero.
+Each has a .25\,fF shunt and both incident diffusion charges.
+Use four independent thresholds in the order below, with no resizing.
+
+\begin{center}
+\begin{tabular}{@{}lllc@{}}
+\toprule
+Device & Type by role & $(G,D,S)$ & Injection at $(x,z)$\\
+\midrule
+Switched parallel &driver& $(v,1-x,0)$ &$(I,0)$\\
+Switched series &opponent& $(1-v,x,z)$ &$(-I,I)$\\
+Tied series &opponent& $(1,z,0)$ &$(0,-I)$\\
+Tied parallel &driver& $(0,1-x,0)$ &$(I,0)$\\
+\bottomrule
+\end{tabular}\end{center}
+In particular, $z$ receives current from the switched series device
+and loses current through the tied series device, with each $I$ signed as
+on page 6. Its row includes both diffusion charges and $.25z$ up to a
+constant. Keep its column as well, including the coupling to the
+previous gate. The prescribed initial state need not be a DC root.
+
+\newpage
+\topline{CHARGE MODEL}{07 \quad / \quad VERIFIED ARITHMETIC}
+\bigtitle{Proving a bound on a whole slab}
+Use linear barriers for all voltages and eight strips $y_i=x_i+.07x_{i-1}$.
+Read endpoints at scale $10^{12}$ and use the previous ends as starts.
+The checker takes endpoint hulls over each closed slab, proves positive
+pivots on the full box, then applies the page 4 projections at both
+ends and takes ranges of the resulting affine expressions. Skip a face
+only for a disjoint intersection. Use the appropriate ramp slope even at
+a knot. Recompute affected device bounds and compare each rate interval
+strictly against the constant face slope in the required direction.
+
+\heading{Enclosing the implicit charge}
+Fixed-point operations round down and up at scale $10^{14}$ with
+signed 128-bit intermediates and overflow traps. At the 60,001 knots spaced $\Delta=1/20000$ apart on $[-1,2]$,
+floating-point $\exp$ and $\log$ suggest endpoints
+$l,h$. Prove $2l+\log l\le40w\le2h+\log h$ by integer bounds,
+replacing the left test by positivity of $q$ if $l=0$. For positive endpoints use powers of two to reduce to
+$m\in[1,2]$. Evaluate $\log 2$ by the same rule. With $z=(m-1)/(m+1)$,
+\[
+ 0\le \log m-2\sum_{j=0}^{19}\frac{z^{2j+1}}{2j+1}
+ \le\frac{2(1/3)^{41}}{41(1-1/9)}<10^{-17}.
+\]
+Integrate the geometric series for $2/(1-z^2)$ and use $0\le z\le1/3$.
+Round powers, terms and sums outwards at scale $10^{17}$, adding one
+upper tail unit. For $2^e m$, add $e\log 2$, swapping endpoints for $e<0$.
+No library logarithm or exponential is trusted. Check junction square
+roots by adjacent integer squares and require positive arguments.
+
+Both $H$ and $q$ are increasing and convex, with $H''<2$ and
+$q''=1600q/(1+2q)^3\le3200/27<120$. Interpolate outward knot bounds
+and subtract $\Delta^2/4$ and $15\Delta^2$, respectively, on the
+lower side. These are the second derivative bounds times
+$\Delta^2/8$ from the chord argument. The maximum of $q^{\prime\prime}$ occurs at $q=1/4$. Below $-1$ use zero and the
+upper value at $-1$. Reject arguments above 2. Evaluate monotone
+charge factors at endpoints, bounding $Y/(X+Y)$ with opposite limits
+of $X,Y$. On inverter boxes wholly outside the rails split the shared
+gate into 16 closed intervals for the net current. On a releasing gate's
+own such faces split the switched currents together after weighting.
+
+\heading{Solving for velocities}
+For the chain write $L_i,D_i,U_i$ for lower, diagonal and upper
+entries, $L_1$ the input coefficient. Eliminate backwards, omitting
+missing terms, then solve forwards from $\dot x_0=\dot u$,
+\[
+ p_i=D_i-U_i\ell_{i+1},\qquad \ell_i=L_i/p_i,\qquad
+ r_i=(F_i-U_i r_{i+1})/p_i,\qquad \dot x_i=r_i-\ell_i\dot x_{i-1}.
+\]
+Use $\dot y_i=r_i+(.07-\ell_i)\dot x_{i-1}$, retaining the mismatch.
+For ten states, start with $[M\mid I]$ and perform
+Gauss--Jordan elimination from the last column of $M$ to the first. Each nonzero pivot permits
+normalization and elimination, so the transformed identity encloses $M^{-1}$. Form the observation row first, subtract
+the withdrawal weight from the injection weight for a shared current, and
+include $-M^{-1}B\dot u$ plus the direct input term for $y_1$.
+
+\newpage
+\topline{CHARGE MODEL}{08 \quad / \quad RESULTS}
+\bigtitle{What the six certificates establish}
+\heading{First passage}
+Use 100 steps per ps except for the two inverter witnesses, which use
+200. With linear bounds the first slab ending with upper $x_8\ge.5$
+supplies a lower time at its start. Earlier endpoints and all connecting
+segments stay strictly below .5. The first endpoint with lower $x_8>.5$
+supplies the upper time. The table gives the two grid indices $j,k$ and
+delays $[j/m-5,k/m-5]$ at rate $m$. Each full box uses one cell.
+
+\begin{center}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Path & Thresholds & $j$ & $k$ & Delay (ps)\\
+\midrule
+Inverters & All 16 free &5356&7088&$[48.560,65.880]$\\
+& Fast witness &11134&11159&$[50.670,50.795]$\\
+& Slow witness &13152&13178&$[60.760,60.890]$\\
+\midrule
+Mixed & All 20 free &5309&7371&$[48.09,68.71]$\\
+& Fast witness &5618&5674&$[51.18,51.74]$\\
+& Slow witness &6643&6704&$[61.43,62.04]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For each stage record driver then opponent, appending tied series and
+tied parallel where present. Write $-$ for .32 and $+$ for .38.
+The repeated inverter fast pair is $-+$, the slow vector starts with
+$++$ followed by seven $+-$ pairs. The two mixed vectors are
+\[
+ \begin{array}{c|cccccccc}
+ &1&2&3&4&5&6&7&8\\
+ \mathrm{fast}&-+&-+--&-+--&-+&-+&-+&-+&-+\\
+ \mathrm{slow}&++&+-++&+-++&+-&+-&+-&+-&+-
+ \end{array}
+\]
+Subtract the fast upper endpoint from the slow lower one. The two
+width-to-spread ratios are bounded above by
+\[
+ \frac{17.320}{60.760-50.795}=\frac{3464}{1993}<1.739,\qquad
+ \frac{20.62}{61.43-51.74}=\frac{2062}{969}<2.128.
+\]
+In particular the worst delays lie in $[60.760,65.880]$ and
+$[61.43,68.71]$\,ps, respectively.
+
+\heading{Domain and strictness}
+The following outward bounds cover the evaluations in the full runs.
+Diffusions are bulk-relative. Arguments refer to $P-S,P-D$.
+The last two columns are strict lower bounds on elimination pivots
+and inward slope margins over tested faces.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Path & Diffusions (V)& Arguments (V)& Pivot (fF)& Margin (V/ps)\\
+\midrule
+Inverters & $[-.089,1.089]$ & $[-1.459,.819]$ & 1.134 & $10^{-7}$\\
+Mixed & $[-.112,1.112]$ & $[-1.507,.867]$ & .425 & $2\cdot10^{-6}$\\
+\bottomrule
+\end{tabular}\end{center}
+Both box enclosures extend past the rails and below the fine charge grid.
+The junction condition $V>-1$ holds throughout. These checks concern
+the reduced unknown-node matrices. Charge conservation does not imply
+invertibility of an unrestricted terminal matrix.
+
+\newpage
+\topline{BOTH MODELS}{09 \quad / \quad SCOPE}
+\bigtitle{What the checks do and do not cover}
+\heading{Evidence and trust}
+Run \textbf{python3 -B verify.py}. The two integer programs check
+41,029 square-law and 51,174 charge-model steps. The driver checks
+the reported delay tables, corner defeats and spread comparisons. It also
+changes first-step controls and requires rejection at the slope tests.
+A separate diagnostic compares injections and the reduced charge derivatives,
+including the input column, with physical currents and finite differences
+at 64 states per topology. The calculus, wiring, interpretation of the reference formulas and
+sufficiency of the inequalities are mathematical arguments. Trust
+includes their transcription, compiler, overflow traps and runtime.
+There is no proof-assistant verification.
+
+A further diagnostic integrates physical node charges by the explicit
+midpoint rule and recovers voltages by iteration. The simulator uses the
+unexpanded charge partition and no transcapacitance matrix. It found
+no escape in 2,082 inverter and 2,090 mixed trials, including corners,
+interior points and local perturbations. At 100 steps/ps the selected
+extremes were about 50.7325 and 60.8247\,ps for the inverters and
+51.4564 and 61.7320\,ps for the mix. Sampling can miss an early touch.
+The guarantee rests on the mathematical argument and integer replay.
+
 \heading{Limits}
-The two-corner result concerns only the explicit pair ordered at zero
-coupling. It says nothing about which corners commercial tools use.
-No witness is proved optimal for positive coupling. First passage need
-not be assumed continuous in the parameters and we do not establish uniqueness
-of a threshold crossing. The ratio bounds are upper bounds, not estimates
-of the exact ratios.
+The tests concern the given initial conditions, edge, loads and fixed
+thresholds. They do not locate global optimizers, prove unique crossings,
+or assess delay distributions or industrial corner selection. Both
+series networks in the mixed example release. No conclusion about
+conducting stacks or general gate mixes follows. The model omits
+velocity saturation, channel length modulation, mobility degradation,
+gate leakage and dynamic channel transport. This is a constructed
+benchmark, without a complete EKV implementation or silicon calibration.
+Applying the theorem to other laws requires fresh domain, smoothness,
+assembly, inverse and face proofs.
 
-The parameters are fixed. Bounding terms independently may give a different
-worst sign or parameter at every time. This relaxation still includes every
-fixed choice. The five-cell proof does not cover a threshold history that
-moves between cells. No result here concerns a delay distribution, other loads,
-waveform families, longer paths, silicon or a production device card.
+\heading{Reading the certificates}
+Each time step uses the preceding endpoints as starting values. The
+square-law files store fifth backward differences of the middle and end
+controls on each side. Five running sums with zero prehistory recover
+the original integers. Point files contain eight voltages. Box files add
+eight adjacent pairs. The charge-model files store lower then upper
+endpoints for the outputs, then internal nodes if present, then eight
+strips. All stored controls use $10^{-12}$\,V units. The README gives
+the parameter conventions for each format.
 
-The numerical search is a separate diagnostic. Physical charges, reversed
-channels and third-order integration gave no violation in 11,616 runs,
-including finite-difference gradient searches, interior vectors and corners.
-A sampled trace can miss an excursion. Only the rational replay and the
-mathematical argument support the guarantee. The implementation and its
-runtime have not been formally verified.
+\heading{Interpreting a timing prediction}
+A predicted interval disjoint from a certified witness interval misses
+a feasible delay. An interval containing the full certified range covers
+every delay in the experiment. A narrower interval may still be valid
+because separate bounds on different terms can introduce slack. Those
+bounds still include each fixed parameter vector. They give no guarantee
+for a trajectory that switches between parameter cells.
 
-\heading{References}
-{\small
-\setlength{\parskip}{4pt}
+\heading{Review and reuse}
+The earlier square-law version underwent two independent AI reviews.
+The new checks share mathematical choices with the proposal procedure,
+including elimination order and gate subdivision. The code and certificate
+data use the MIT license. The paper and README use CC BY 4.0.
+
+\newpage
+\topline{BOTH MODELS}{10 \quad / \quad SOURCES}
+\bigtitle{References}
+{\setlength{\parskip}{5pt}
 \refitem{1}{https://www-vlsi.stanford.edu/people/alum/pdf/8401_Horowitz_TimingModels.pdf}{M. Horowitz. Timing Models for MOS Circuits. Stanford, ch.~4, 1984.}
 \refitem{2}{https://link.springer.com/book/10.1007/978-1-4684-9891-2}{C. A. Zukowski. The Bounding Approach to VLSI Circuit Simulation. 1986.} Public description only.
 \refitem{3}{https://epubs.siam.org/doi/10.1137/S0036142998348765}{Y.-L. Jiang and O. Wing. Monotone Waveform Relaxation for Systems of Nonlinear Differential-Algebraic Equations. SIAM J. Numer. Anal., 38(1).}
 \refitem{4}{https://www.cs.york.ac.uk/rts/docs/SIGDA-Compendium-1994-2004/papers/2000/dac00/pdffiles/16_3.pdf}{R. Arunachalam, K. Rajagopal and L. T. Pileggi. TACO: Timing Analysis With COupling. DAC, 2000.}
-\refitem{5}{https://research.ibm.com/publications/first-order-incremental-block-based-statistical-timing-analysis}{C. Visweswariah et al. First-order incremental block-based statistical timing analysis. IEEE TCAD, 2006.}
-\refitem{6}{https://stuff.mit.edu/afs/athena.mit.edu/user/e/s/esontag/www/FTPDIR/angeli-sontag-monotone-TAC03.pdf}{D. Angeli and E. D. Sontag. Monotone Control Systems. IEEE TAC, 2003.}
-\refitem{7}{https://coogan.ece.gatech.edu/papers/pdf/coogan2020mmtutorial.pdf}{S. Coogan. Mixed Monotonicity for Reachability and Safety in Dynamical Systems. 2020.}
-\refitem{8}{https://faculty.sist.shanghaitech.edu.cn/faculty/boris/paper/GDI.pdf}{M. E. Villanueva, B. Houska and B. Chachuat. Unified Framework for the Propagation of Continuous-Time Enclosures for Parametric Nonlinear ODEs.}
-\refitem{9}{https://www.cecs.uci.edu/~papers/aspdac08/pdf/p410_5A-3.pdf}{C. Yan and M. Greenstreet. Faster Projection Based Methods for Circuit Level Verification. ASP-DAC, 2008.}
-\refitem{10}{https://plv.colorado.edu/papers/flowstar-cav13.html}{X. Chen, E. \'Abrah\'am and S. Sankaranarayanan. Flow*: An Analyzer for Non-Linear Hybrid Systems. CAV, 2013.}
-\refitem{11}{https://arxiv.org/abs/2509.19472}{B. Gould, A. Harapanahalli and S. Coogan. Automatic and Scalable Safety Verification using Interval Reachability with Subspace Sampling. arXiv 2509.19472, 2025.}
-\refitem{12}{https://mason.gmu.edu/~spudukot/Files/TCAD14.pdf}{Y. Song, H. Yu and S. M. Pudukotai DinakarRao. Reachability-Based Robustness Verification and Optimization of SRAM Dynamic Stability Under Process Variations. IEEE TCAD, 2014.}
+\refitem{5}{https://people.engr.tamu.edu/d-walker/pubs/choi00.pdf}{B. Choi and D. M. H. Walker. Timing Analysis of Combinational Circuits Including Capacitive Coupling and Statistical Process Variation. VTS, 2000.}
+\refitem{6}{https://research.ibm.com/publications/first-order-incremental-block-based-statistical-timing-analysis}{C. Visweswariah et al. First-order incremental block-based statistical timing analysis. IEEE TCAD, 2006.}
+\refitem{7}{https://stuff.mit.edu/afs/athena.mit.edu/user/e/s/esontag/www/FTPDIR/angeli-sontag-monotone-TAC03.pdf}{D. Angeli and E. D. Sontag. Monotone Control Systems. IEEE TAC, 2003.}
+\refitem{8}{https://coogan.ece.gatech.edu/papers/pdf/coogan2020mmtutorial.pdf}{S. Coogan. Mixed Monotonicity for Reachability and Safety in Dynamical Systems. 2020.}
+\refitem{9}{https://www.cs.ubc.ca/~mrg/mypapers/hs99.pdf}{M. Greenstreet and I. Mitchell. Reachability Analysis Using Polygonal Projections. HSCC, 1999.}
+\refitem{10}{https://www.cecs.uci.edu/~papers/aspdac08/pdf/p410_5A-3.pdf}{C. Yan and M. Greenstreet. Faster Projection Based Methods for Circuit Level Verification. ASP-DAC, 2008.}
+\refitem{11}{https://doi.org/10.1007/s10898-014-0235-6}{M. Villanueva, B. Houska and B. Chachuat. Unified framework for the propagation of continuous-time enclosures for parametric nonlinear ODEs. J. Global Optimization 62, 2015.}
+\refitem{12}{https://plv.colorado.edu/papers/flowstar-cav13.html}{X. Chen, E. \'Abrah\'am and S. Sankaranarayanan. Flow*: An Analyzer for Non-Linear Hybrid Systems. CAV, 2013.}
+\refitem{13}{https://arxiv.org/abs/2509.19472}{B. Gould, A. Harapanahalli and S. Coogan. Automatic and Scalable Safety Verification using Interval Reachability with Subspace Sampling. arXiv 2509.19472, 2025.}
+\refitem{14}{https://mason.gmu.edu/~spudukot/Files/TCAD14.pdf}{Y. Song, H. Yu and S. M. Pudukotai DinakarRao. Reachability-Based Robustness Verification and Optimization of SRAM Dynamic Stability Under Process Variations. IEEE TCAD, 2014.}
+\refitem{15}{https://www.ekvmodel.com/book/05.The\%20Short-channel\%20MOSFET\%20Model/Short_channel_MOSFET_model.html}{C. Enz. Analog Integrated Circuits Design using the Inversion Coefficient. Preview, ch.~5, sections 5.5.2 and 5.5.3.3.}
+\refitem{16}{https://qucs.github.io/docs/report/EKV26.pdf\#page=11}{M. Brinson. Verilog-A implementation of the EKV v2.6 long and short channel MOSFET models. Qucs report, p.~10, 2008.}
 \par}
 \end{document}
