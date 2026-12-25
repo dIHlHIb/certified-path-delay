@@ -1,0 +1,364 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.12in,top=0.82in,bottom=0.85in]{geometry}
+\usepackage{amsmath,booktabs,xcolor}
+\definecolor{teal}{RGB}{0,90,94}
+\definecolor{ink}{RGB}{23,44,66}
+\usepackage[colorlinks=true,urlcolor=teal,linkcolor=teal,
+ pdftitle={Certified first-passage delay in an eight-inverter path},pdfauthor={dIHlHIb}]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{1em}
+\newcommand{\heading}[1]{\par\addvspace{6pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
+\newcommand{\topline}[2]{{\small\sffamily\bfseries\color{teal} #1\hfill #2\par}
+{\color{teal}\hrule height 0.7pt}\vspace{6pt}}
+\newcommand{\bigtitle}[1]{{\sffamily\bfseries\LARGE\color{ink}#1\par}\vspace{1pt}}
+\newcommand{\refn}[1]{\hyperlink{citation#1}{[#1]}}
+\newcommand{\refitem}[3]{\par\noindent\hangindent=1.9em\hangafter=1\makebox[1.9em][l]{\hypertarget{citation#1}{[#1]}}\href{#2}{#3}}
+\DeclareMathSizes{10}{10}{7}{7}
+\DeclareMathSizes{9}{9}{7}{7}
+\pagestyle{plain}
+\linespread{1.19}
+\raggedbottom
+\begin{document}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\topline{CIRCUIT TIMING \quad / \quad RESEARCH NOTE}{dIHlHIb}
+{\sffamily\bfseries\fontsize{23}{26}\selectfont\color{ink}Certified first-passage delay in an\\eight-inverter path\par}
+\smallskip
+This timing benchmark uses a simple square-law transistor model for research.
+We ask how long the last inverter can take to reach half supply when each of
+sixteen devices has its own unknown, fixed threshold offset of up to 30\,mV.
+The resulting bounds can test timing tools. The model is unsuitable for production design.
+
+\heading{Prior work}
+Horowitz bounded waveforms in nonlinear MOS networks \refn{1}.
+Zukowski developed bounding methods for digital MOS simulation
+\refn{2}. Jiang and Wing bounded transient responses by monotone waveform
+relaxation under hypotheses on differential-algebraic systems \refn{3}.
+TACO treated coupling via effective capacitances and timing windows \refn{4}.
+Statistical static timing can propagate correlated and independent sources of
+variation in a first-order delay model \refn{5}. Its distributional question
+differs from a universal first-passage guarantee.
+
+Monotone control systems compare ordered inputs \refn{6}. Mixed monotonicity
+uses a higher-dimensional ordered system to bound trajectories \refn{7}.
+Continuous convex enclosures via differential inequalities \refn{8}, circuit
+reachability by face projections in COHO \refn{9}, Taylor-model flowpipes in
+Flow* \refn{10} and interval refinement using auxiliary variables \refn{11}
+are established. Song et al.\ used zonotopes for SRAM robustness under transistor
+threshold variation \refn{12}.
+
+\heading{What this example adds}
+We use the coefficients of a backward capacitance elimination to select eight
+extra linear observations. They cancel the upstream current terms in the
+transformed derivatives. We keep the voltage bounds as well. The contribution
+is a reproducible instance with a proof over the full parameter box and a
+strict counterexample to reusing the two corners ordered at zero coupling.
+We found no prior result for these particular bounds. We claim no priority
+for the general enclosure method.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}lcrrc@{}}
+\toprule
+Link & Cells & All delays (ps) & Worst delay (ps) & Width / spread \\
+\midrule
+0.10 fF & 1 & $[38.900,49.2625]$ & $[47.71,49.2625]$ & $<1.272$\\
+0.18 fF & 5 & $[41.200,58.550]$ & $[51.93,58.550]$ & $<1.928$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Worst means supremum. Width is the length of the reported all-delay
+interval. Spread is the true supremum minus infimum at the same
+coupling. Both rows follow from strict, continuous-time inequalities and
+separate point witnesses. Neither needs a globally optimal witness.
+
+\vfill
+{\small\textbf{Review status.} The proofs, programs and text were produced with heavy use
+of AI systems. Two independent AI reviews re-derived the main proof steps. The first also wrote a separate exact checker and simulator. No human expert or journal has
+reviewed this work.\par}
+
+\newpage
+\topline{MODEL}{01 \quad / \quad DYNAMICS}
+\bigtitle{The experiment and the two corners}
+Time is in ps, potential in V. The input $u(t)=\min(t/10,1)$ for $t\ge0$
+rises to a 1\,V supply. For stages $i=1,\ldots,8$, let $x_i$ be physical
+voltage on even stages and one minus voltage on odd stages. Initially
+$x_i=0$. Set $x_0=u$ and use $x_9=0$ only to omit a missing neighbor.
+For a fixed threshold vector $\theta$, define
+\[
+ T(\theta)=\inf\{t\ge0:x_8(t)\ge 1/2\},\qquad D(\theta)=T(\theta)-5.
+\]
+The trigger is the input midpoint. Equality counts even if the output
+subsequently retreats.
+
+\heading{Device and load}
+Each stage has driver and opponent threshold magnitudes $a_i,b_i$.
+All sixteen coordinates vary freely in $[0.32,0.38]$ V. On odd stages the
+driver is nMOS and the opponent pMOS, with rates $(n_i,p_i)=(0.56,0.42)$.
+Even stages exchange the types and rates. The symbols $n_i,p_i$ designate
+roles, with units $(\mathrm{V\,ps})^{-1}$ after normalization. Put
+\[
+ h(z)=\max(z,0)^2,\qquad I_k(g,d)=k\{h(g)-h(g-d)\},
+\]
+\[
+ F_i(v,x)=I_{n_i}(v-a_i,1-x)-I_{p_i}(1-v-b_i,x).
+\]
+This level-1 law includes reverse conduction, since
+$I_k(g,d)=-I_k(g-d,-d)$. We omit body effect and channel-length modulation.
+Voltages are never clipped.
+
+The diagonal capacitance is 1\,fF per node, including each incident link of
+$c$ fF to an adjacent stage or the input. The balance goes to ground.
+Alternating the physical voltage signs turns the negative off-diagonal
+entries positive. Hence
+\[
+ c\dot x_{i-1}+\dot x_i+c\dot x_{i+1}=F_i(x_{i-1},x_i).
+\]
+Writing $M$ for the internal tridiagonal matrix and $A=M^{-1}$ gives
+$\dot x=AF-cA_{:1}\dot u$. Strict diagonal dominance holds for $0\le c<1/2$.
+The vector field is locally Lipschitz in the state and continuous on each
+side of the ramp knot, with one-sided extensions.
+
+At $t=0$ every current vanishes. Since $M$ is symmetric positive definite
+(by strict diagonal dominance with positive diagonal), $A_{11}>0$.
+Thus $\dot x_1(0^+)=-c A_{11}/10<0$ for $c>0$. A method assuming all
+the voltages remain within the rails would fail immediately.
+
+\heading{Why this corner pair is a plausible test}
+At $c=0$, $F_i(v,0)\ge0$ and $F_i(v,1)\le0$. Scalar comparison with the
+constant rails keeps every output in $[0,1]$. There $F_i$ increases weakly
+with $v,b_i$ and decreases weakly with $a_i$, as the derivative signs on
+page 4 show. If the input and parameters favor the second of two solutions,
+the positive part of the first minus the second has derivative at most a
+Lipschitz constant times itself almost everywhere. It starts at zero and
+stays zero. Induction through the chain orders all voltages and hence the
+first hits. These hits are finite. Once the gate stays above $0.9$, the
+opponent is off and, for $x\le0.9$, the drive is at least
+$0.42(0.52^2-0.42^2)>0$. Each stage in turn therefore passes $0.9$ and stays
+above it. Thus $(a_i,b_i)=(0.32,0.38)$ throughout minimizes delay and
+$(0.38,0.32)$ throughout maximizes it at zero coupling. With coupling, the
+signed inverse mixes currents, and the comparison no longer applies.
+
+\newpage
+\topline{PROOF}{02 \quad / \quad INVARIANCE}
+\bigtitle{A continuous enclosure from moving faces}
+
+\heading{Eliminating downstream capacitances}
+Define $d_8=1$, $d_i=1-c^2/d_{i+1}$ for $i=7,\ldots,1$ and
+$w_i=c/d_i$. Backward induction gives $d_i>1/2$. Alongside $x_i$ observe
+\[
+ y_i=x_i+w_i x_{i-1},\qquad
+ \dot y_i=\sum_{j=i}^8 B_{ij}F_j,\qquad
+ B_{ij}=\frac{(-c)^{j-i}}{d_i\cdots d_j}.
+\]
+Indeed $\dot y_8=F_8$. Insert
+$\dot x_{i+1}=\dot y_{i+1}-w_{i+1}\dot x_i$ into row $i$. This gives
+$d_i\dot x_i+c\dot x_{i-1}=F_i-c\dot y_{i+1}$, proving the formula after
+division. In particular $y_1$ contains $w_1u$, which cancels the input
+derivative. No $F_j$ with $j<i$ appears, though $F_i$ still needs its gate.
+
+\heading{Strict face test}
+On finitely many consecutive closed time pieces from zero, use continuous lower and upper
+bounds $L_r,U_r$ on every observation $r$ (all voltages, optionally all
+pairs). They must be ordered, finite and $C^1$ on each piece, have matching
+values at joins and contain the initial observations. Split at the input
+knot. For each fixed parameter vector and every feasible state at each time, require
+\[
+ r=U_r\ \Longrightarrow\ \dot r<\dot U_r,\qquad
+ r=L_r\ \Longrightarrow\ \dot r>\dot L_r .
+\]
+Use derivatives from within each piece, including at its ends. The dot on
+$r$ uses the ODE. An empty face imposes no obligation at that instant.
+
+\textbf{Proof of confinement.}
+Start the unique local solution in the closed set. Every active slack
+$U_r-r$ or $r-L_r$ has positive right derivative. The others are positive.
+Finiteness gives a common nonempty time interval of strict interior, even
+when both faces initially coincide or several are shared. A first later
+zero of any slack would have nonpositive left derivative, contradicting
+the test, including at the right endpoint. The solution cannot terminate
+early. The voltage bounds confine it to a compact set with bounded derivative,
+so it has a limit at a finite endpoint and local existence extends it.
+At joins the input and state are continuous. Restart with the right-hand slopes
+of both the input and the bounds.
+Induction proves confinement for the entire certified prefix.
+
+\heading{Testing a face on a larger set}
+On a voltage face set $x_i$ equal to its face curve everywhere it occurs.
+For $i>1$, an upper face gives $x_{i-1}\le(U_{y_i}-U_{x_i})/w_i$ if pairs
+are used. A lower face gives the analogous lower limit with both $L$'s.
+On an upper pair face $x_i\ge U_{y_i}-w_i U_{x_{i-1}}$ and on a lower one
+$x_i\le L_{y_i}-w_i L_{x_{i-1}}$, with $L_{x_0}=U_{x_0}=u$.
+All these implications are pointwise for $c>0$. The checker uses every
+selected limit in every affected current. It may discard other dependencies,
+so even an infeasible face can cost a test. Overestimation can only make
+the strict comparison harder.
+
+For example, let $C_j$ be the coefficient of $F_j$ in a row, and $s$ be
+$+1$ on an upper face and $-1$ on a lower face. For each nonzero term we
+bound $\mathrm{sign}(sC_j)F_j$ above and multiply by $|C_j|$. Summing
+these bounds and adding the signed input term bounds $s\dot r$ above.
+The same state's currents need not attain the separate upper bounds.
+
+\newpage
+\topline{PROOF}{03 \quad / \quad ARITHMETIC}
+\bigtitle{How two slope tests cover a time step}
+
+For $m$ steps per ps write $z=mt-j\in[0,1]$ on step $j$. Each curve has
+three controls, $r(z)=(1-z)^2r_0+2z(1-z)r_1+z^2r_2$. Its time derivative
+interpolates $2m(r_1-r_0)$ and $2m(r_2-r_1)$. End controls become the
+next start controls exactly, starting from zero. The input derivative is
+$1/10$ on steps $j<10m$ and zero thereafter.
+
+The basis is nonnegative and sums to one. The checker verifies order on
+controls and checks every gate and drain range against $[-0.32,1.32]$.
+It selects a whole projected curve or keeps the original. It rounds projected
+lower controls down and upper controls up. If needed, it moves a projected
+control outward to the opposite control to restore order. Taking the
+tighter control separately at each index could exclude feasible values.
+
+\heading{Maximizing a signed current}
+Write $s=\pm1$. Since $I_d=2k[g-d]_+$ and
+$I_g=2k([g]_+-[g-d]_+)$ has the weak sign of $d$, $F$ is nonincreasing in
+the drain $x$ everywhere. Use the lower drain curve for $s=1$ and the upper
+for $s=-1$. At an endpoint maximize $sF$ by choosing high $a$ if
+$s(1-x)<0$ and low otherwise, high $b$ if $sx\ge0$ and low otherwise.
+Thus reverse current changes the threshold choice below zero and above one.
+
+Within the rails $F$ is nondecreasing in the gate $v$. Outside, split its
+interval at $a,a+1-x,1-b,1-b-x$. Each open piece has fixed active squares.
+On its closure maximize $Av^2-2Bv+C$ by testing the ends and $B/A$ when
+$A<0$ and the vertex lies inside. The vertex value is $C-B^2/A$.
+The same calculation handles either rail and either sign.
+
+\heading{A bound between endpoints}
+For any instant, express the feasible gate as a mixture of the two gate
+limits. Hold that weight and the thresholds fixed in an auxiliary curve
+through the instant. For a curve $r$ put
+$D(r)=|r_2-r_0|$ and $H(r)=|r_0-2r_1+r_2|/4$. Let $d,h_0$ be the maxima of
+$D,H$ over the two gate curves and $e,g$ those for gate plus the chosen
+drain curve. These bounds hold for the mixture by convexity.
+
+Each square argument is a constant plus or minus one of those two forms.
+For a quadratic, subtracting its chord gives $z(1-z)(2r_1-r_0-r_2)$.
+Its deviation from its chord is bounded by $H$, since $z(1-z)\le1/4$.
+For example $v-a+x-1\le 1.32-.32+1.32-1=1.32$.
+The other three arguments have the same upper bound or smaller, so $h$ is
+3-Lipschitz here.
+On a chord the interpolation error of $h$ is at most $z(1-z)D^2$.
+Indeed $h'$ is 2-Lipschitz, so tangent remainders about the interpolated
+argument are bounded by squared distance. Averaging the two Taylor
+formulas cancels their linear terms. Summing gives the padding
+\[
+ K=0.98\left(3(h_0+g)+(d^2+e^2)/4\right).
+\]
+Interpolating the two endpoint maxima of $sF$ and adding $K$ therefore
+bounds it everywhere, even if the maximizers or conducting regions change.
+Signed row sums and the constant feed term preserve affine bounds.
+Strict comparison at both ends now suffices.
+
+\newpage
+\topline{EVIDENCE}{04 \quad / \quad REPLAY}
+\bigtitle{First passage and the width guarantee}
+
+\heading{What the program checks}
+Run \texttt{python3 -B verify.py}. The twelve files contain 41,029 steps.
+Each case fixes its own $c$, step rate, observations and threshold box in
+the checker. Voltage controls are integers in units $1/S$, $S=10^{12}$.
+The input controls at $j,j+1/2,j+1$ in step units are exact since $20m$
+divides $S$. The checker solves for $A$ over the rationals, checks $AM=I$,
+forms the pair rows by addition and checks cancellation including $\dot u$.
+
+The signed endpoint current is rounded up in units $1/(100S^2)$. For a
+quadratic vertex this is integer $C-\lfloor B^2/A\rfloor$ in the scaled
+polynomial. Multiplication by four puts this and $K$ in units $1/(400S^2)$.
+After clearing the positive row denominator $q$, the right side for the
+upper test on $s r$ is $s\,800mSq$ times the relevant integer control
+difference, with $s=1$ on upper faces and $s=-1$ on lower faces. Equality
+fails. These operations use unbounded integers. No floating solver is trusted.
+The machine checks these finite comparisons, not the calculus that
+makes them sufficient.
+
+\heading{Passage and parameter coverage}
+Let $j$ be the first step with an upper $x_8$ control at least $1/2$.
+All earlier steps are strictly below by the convex hull property. Let $k/m$
+be the first grid endpoint with lower $x_8$ strictly above $1/2$. By
+continuity, $D$ belongs to $[j/m-5,k/m-5]$. A later recrossing cannot
+invalidate this argument. The two tests must apply to the same trajectory.
+
+At $c=0.10$ one box uses $m=80$. At $c=0.18$ bisect $a_1,a_2$, then
+bisect $a_3$ only in their high--high cell. Write 0 for $[0.32,0.35]$ and
+1 for $[0.35,0.38]$. All unspecified coordinates keep their full ranges.
+Every fixed vector belongs to at least one closed cell for its entire run.
+All eight closed half-boxes on the first three drivers are checked for
+containment. Cell and ordered-corner runs use $m=40$, other points $m=100$.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{\qquad}lrr@{}}
+\toprule
+Point $(a_i,b_i)$ & $c$ & Delay (ps) & Cell & $c$ & Delay (ps) \\
+\midrule
+$(.32,.32)$ & .10 & $[39.54,39.56]$ & 00 & .18 & $[41.200,57.600]$\\
+$(.38,.38)$ & .10 & $[47.71,47.72]$ & 01 & .18 & $[41.700,58.550]$\\
+$(.32,.38)$ & .10 & $[39.650,39.700]$ & 10 & .18 & $[41.625,58.250]$\\
+$(.38,.32)$ & .10 & $[47.525,47.575]$ & 110 & .18 & $[42.275,57.150]$\\
+$(.32,.32)$ & .18 & $[42.92,42.93]$ & 111 & .18 & $[42.750,57.975]$\\
+$(.38,.38)$ & .18 & $[51.93,51.95]$ & Hull & .18 & $[41.200,58.550]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At .10, $39.56<39.650$ and $47.71>47.575$ strictly defeat the ordered pair.
+The slow lower endpoints bound the respective suprema from below, and the
+all-delay upper endpoints bound them from above. Subtracting the fast
+\emph{upper} from the slow \emph{lower} endpoint bounds the spreads from
+below. Thus width divided by spread is at most
+\[
+ \frac{49.2625-38.900}{47.71-39.56}=\frac{829}{652}<1.272,\qquad
+ \frac{58.550-41.200}{51.93-42.93}=\frac{347}{180}<1.928 .
+\]
+
+\newpage
+\topline{SCOPE}{05 \quad / \quad FURTHER READING}
+\bigtitle{Limits and sources}
+\heading{Limits}
+The two-corner result concerns only the explicit pair ordered at zero
+coupling. It says nothing about which corners commercial tools use.
+No witness is proved optimal for positive coupling. First passage need
+not be assumed continuous in the parameters and we do not establish uniqueness
+of a threshold crossing. The ratio bounds are upper bounds, not estimates
+of the exact ratios.
+
+The parameters are fixed. Bounding terms independently may give a different
+worst sign or parameter at every time. This relaxation still includes every
+fixed choice. The five-cell proof does not cover a threshold history that
+moves between cells. No result here concerns a delay distribution, other loads,
+waveform families, longer paths, silicon or a production device card.
+
+The numerical search is a separate diagnostic. Physical charges, reversed
+channels and third-order integration gave no violation in 11,616 runs,
+including finite-difference gradient searches, interior vectors and corners.
+A sampled trace can miss an excursion. Only the rational replay and the
+mathematical argument support the guarantee. The implementation and its
+runtime have not been formally verified.
+
+\heading{References}
+{\small
+\setlength{\parskip}{4pt}
+\refitem{1}{https://www-vlsi.stanford.edu/people/alum/pdf/8401_Horowitz_TimingModels.pdf}{M. Horowitz. Timing Models for MOS Circuits. Stanford, ch.~4, 1984.}
+\refitem{2}{https://link.springer.com/book/10.1007/978-1-4684-9891-2}{C. A. Zukowski. The Bounding Approach to VLSI Circuit Simulation. 1986.} Public description only.
+\refitem{3}{https://epubs.siam.org/doi/10.1137/S0036142998348765}{Y.-L. Jiang and O. Wing. Monotone Waveform Relaxation for Systems of Nonlinear Differential-Algebraic Equations. SIAM J. Numer. Anal., 38(1).}
+\refitem{4}{https://www.cs.york.ac.uk/rts/docs/SIGDA-Compendium-1994-2004/papers/2000/dac00/pdffiles/16_3.pdf}{R. Arunachalam, K. Rajagopal and L. T. Pileggi. TACO: Timing Analysis With COupling. DAC, 2000.}
+\refitem{5}{https://research.ibm.com/publications/first-order-incremental-block-based-statistical-timing-analysis}{C. Visweswariah et al. First-order incremental block-based statistical timing analysis. IEEE TCAD, 2006.}
+\refitem{6}{https://stuff.mit.edu/afs/athena.mit.edu/user/e/s/esontag/www/FTPDIR/angeli-sontag-monotone-TAC03.pdf}{D. Angeli and E. D. Sontag. Monotone Control Systems. IEEE TAC, 2003.}
+\refitem{7}{https://coogan.ece.gatech.edu/papers/pdf/coogan2020mmtutorial.pdf}{S. Coogan. Mixed Monotonicity for Reachability and Safety in Dynamical Systems. 2020.}
+\refitem{8}{https://faculty.sist.shanghaitech.edu.cn/faculty/boris/paper/GDI.pdf}{M. E. Villanueva, B. Houska and B. Chachuat. Unified Framework for the Propagation of Continuous-Time Enclosures for Parametric Nonlinear ODEs.}
+\refitem{9}{https://www.cecs.uci.edu/~papers/aspdac08/pdf/p410_5A-3.pdf}{C. Yan and M. Greenstreet. Faster Projection Based Methods for Circuit Level Verification. ASP-DAC, 2008.}
+\refitem{10}{https://plv.colorado.edu/papers/flowstar-cav13.html}{X. Chen, E. \'Abrah\'am and S. Sankaranarayanan. Flow*: An Analyzer for Non-Linear Hybrid Systems. CAV, 2013.}
+\refitem{11}{https://arxiv.org/abs/2509.19472}{B. Gould, A. Harapanahalli and S. Coogan. Automatic and Scalable Safety Verification using Interval Reachability with Subspace Sampling. arXiv 2509.19472, 2025.}
+\refitem{12}{https://mason.gmu.edu/~spudukot/Files/TCAD14.pdf}{Y. Song, H. Yu and S. M. Pudukotai DinakarRao. Reachability-Based Robustness Verification and Optimization of SRAM Dynamic Stability Under Process Variations. IEEE TCAD, 2014.}
+\par}
+\end{document}

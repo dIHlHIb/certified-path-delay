@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the paper and accompanying certificate checker if you use this benchmark."
+title: "Certified first-passage delay in an eight-inverter path"
+authors:
+  - name: "dIHlHIb"
+type: software
+version: "1.0.0"
+license:
+  - MIT
+  - CC-BY-4.0
+abstract: "An integer checker, proof data and short paper on first passage with sixteen independent, fixed threshold offsets in a coupled square-law inverter chain."
+keywords:
+  - reachability
+  - transistor models
+  - timing analysis
+  - interval bounds
