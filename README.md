@@ -4,6 +4,14 @@ How long can a signal take to pass through eight logic gates when each transisto
 
 **Version 2** · [Paper](paper.pdf) · [LaTeX source](paper.tex) · [Replay](verify.py)
 
+## Partial Lean 4.19.0 proof
+
+Run the independent Lean replay with `LEAN=/path/to/lean sh check.sh`. It uses Python 3.9+ with `lzma` and `cc`, works offline and needs no mathlib. [Proof status and trust](STATUS.md) lists the theorems, assumptions, all 19 uses of `native_decide` and four mutations that must fail.
+
+Lean checks the integer barrier and crossing tests for twelve square-law and six smooth certificates. It proves a confinement lemma for abstract face slacks under local sign and compactness hypotheses. The delay proofs assume that a trace stays inside every ordered slab with an enclosed start and strictly positive computed margins. They derive the reported intervals, five-cell coverage and conditional corner comparisons. With the stated witness, scale and extrema hypotheses they also derive bounds on the supremum, infimum, spread and cross-multiplied width ratios.
+
+**Applying these bounds to the physical trajectories remains conditional.** The assumptions include the local contact estimates, joined observations, initial state, first-touch interpretation and correct correspondence of each trace to fixed parameters. The analytic device estimates, existence and continuation of solutions and correctness of the original programs remain outside Lean.
+
 ## What was known
 
 [Horowitz](https://www-vlsi.stanford.edu/people/alum/pdf/8401_Horowitz_TimingModels.pdf) studied nonlinear MOS waveform bounds. [COHO](https://www.cecs.uci.edu/~papers/aspdac08/pdf/p410_5A-3.pdf) propagates faces of projected sets. [Differential inequalities](https://doi.org/10.1007/s10898-014-0235-6) and [auxiliary-variable interval refinement](https://arxiv.org/abs/2509.19472) give continuous enclosures. [SRAM verification](https://mason.gmu.edu/~spudukot/Files/TCAD14.pdf) already uses reachability under threshold variation.
@@ -65,7 +73,9 @@ For the optional search, compile `c++ -O3 -std=c++17 search.cpp -o search` and r
 
 The corner failure concerns only the specified pair at 0.10 fF. At positive coupling we do not prove any witness optimal or require a unique crossing. The smooth benchmark omits velocity saturation, channel length modulation, mobility degradation, gate leakage and dynamic channel transport. It is a selected combination of equations without a complete EKV implementation or calibration. No guarantee extends to a different stimulus, load, gate mix, time-varying threshold, commercial corner policy or fabricated circuit.
 
-The theorem applies to other current and charge laws if the node equations are complete, charges are continuously differentiable, currents and charge derivatives are locally Lipschitz in the voltages, and the remaining conditions on page 3 hold. Each time interval needs an invertible matrix of charge derivatives over the entire voltage box. The code verifies the finite inequalities for these paths only. The paper specifies the wiring and gives the mathematical arguments for regularity, the arithmetic bounds and confinement. The compiler, arithmetic implementation and runtime remain trusted. There is no proof-assistant verification.
+> The following original scope statement describes the paper and its C++ replay. The separate Lean development above was added later.
+
+The theorem applies to other current and charge laws if the node equations are complete, charges are continuously differentiable, currents and charge derivatives are locally Lipschitz in the voltages, and the remaining conditions on page 3 hold. Each time interval needs an invertible matrix of charge derivatives over the entire voltage box. The code verifies the finite inequalities for these paths only. The paper specifies the wiring and gives the mathematical arguments for regularity, the arithmetic bounds and confinement. The compiler, arithmetic implementation and runtime remain trusted. The original paper and the C++ programs were not verified in a proof assistant. The later, partial Lean verification is described in STATUS.md.
 
 ## Review and reuse
 
