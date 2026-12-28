@@ -79,7 +79,7 @@ The theorem applies to other current and charge laws if the node equations are c
 
 ## Review and reuse
 
-The proofs, programs and text were produced with heavy use of AI systems. Independent AI reviews re-derived the main proof steps for both models. One produced the integer checkers and a separate physical-charge simulator. A further review tested the derivations on small cases with separate programs. No human expert or journal has reviewed this work.
+AI systems wrote the proofs, programs and text. Independent AI reviews re-derived the main proof steps for both models. One produced the integer checkers and a separate physical-charge simulator. A further review tested the derivations on small cases with separate programs. No human or journal has reviewed this work.
 
 The checkers share some mathematical choices with the proposal procedure, including elimination order and gate subdivision. The earlier square-law version also underwent two independent AI reviews.
 

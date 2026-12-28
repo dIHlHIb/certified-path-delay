@@ -593,7 +593,12 @@ including the input column, with physical currents and finite differences
 at 64 states per topology. The calculus, wiring, interpretation of the reference formulas and
 sufficiency of the inequalities are mathematical arguments. Trust
 includes their transcription, compiler, overflow traps and runtime.
-There is no proof-assistant verification.
+For the four cases Lean checks the integer certificates by native
+evaluation, which also trusts the Lean compiler. It then derives the delay
+and spread bounds under hypotheses on the traces and on the extrema of
+the delays. These hypotheses are listed in the file STATUS.md and are not
+proved in Lean. Existence, continuation and the link to the physical
+equations remain outside Lean.
 
 A further diagnostic integrates physical node charges by the explicit
 midpoint rule and recovers voltages by iteration. The simulator uses the

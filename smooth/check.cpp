@@ -121,7 +121,7 @@ R H(Z x){
     return {down(Wide(step-f)*a.l+Wide(f)*b.l,step)-up(S,4*G*G),
             up(Wide(step-f)*a.h+Wide(f)*b.h,step)};
 }
-constexpr Z alpha=6*S/100, beta=S-alpha, overlap=S/25;
+constexpr Z alpha=6*S/100, drainShare=S-alpha, overlap=S/25;
 // Here the intrinsic capacitance and DIBL coefficient happen to
 // have the same numerical value, in their respective units.
 constexpr Z intrinsic=6*S/100;
@@ -155,7 +155,7 @@ R junction(R v){
 struct Local { R a[3][3]; }; // D,S,G in bulk-relative polarity
 Local jac(R gate,R d,R s,R T){
     R h=gate-T;
-    R qs=qrange(h+R(alpha)*d-R(beta)*s), qd=qrange(h+R(alpha)*s-R(beta)*d);
+    R qs=qrange(h+R(alpha)*d-R(drainShare)*s), qd=qrange(h+R(alpha)*s-R(drainShare)*d);
     R X=qs+S/2,Y=qd+S/2;
     R t=frac(Y,X),u=frac(X,Y);
     R dx=R(intrinsic/2)*frac(qs,S/2), dy=R(intrinsic/2)*frac(qd,S/2);
@@ -164,8 +164,8 @@ Local jac(R gate,R d,R s,R T){
         R a=dx*(r==1?partial(u,1):partial(t,r));
         R b=dy*(r==0?partial(t,1):partial(u,r==1?0:2));
         if(r<2){a=-a;b=-b;}
-        M.a[r][0]=alpha*a-beta*b;
-        M.a[r][1]=alpha*b-beta*a;
+        M.a[r][0]=alpha*a-drainShare*b;
+        M.a[r][1]=alpha*b-drainShare*a;
         M.a[r][2]=a+b;
     }
     for(int i=0;i<2;i++){
