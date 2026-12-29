@@ -70,9 +70,9 @@ theorem readBounds {v : D} {rate lo hi : Int} {model : Trace → Prop}
 include ext
 
 theorem square10
-    (outer : ∀ a, Realizes s (delay a) 80 (Eight.Models Eight.fine))
-    (early : Realizes s (delay f) 100 (Eight.Models Eight.fast))
-    (late : Realizes s (delay g) 100 (Eight.Models Eight.slow)) :
+    (outer : ∀ a, Realizes s (delay a) 80 (Eight.Models Eight.fine Eight.fineData))
+    (early : Realizes s (delay f) 100 (Eight.Models Eight.fast Eight.fastData))
+    (late : Realizes s (delay g) 100 (Eight.Models Eight.slow Eight.slowData)) :
     Result s delay best worst 389000 492625 395600 477100 81500 829 652 1272 := by
   refine combine s delay best worst f g 389000 492625 395600 477100 81500 829 652 1272
     ?_ ?_ ?_ (by decide) (by decide) (by decide) ext
@@ -95,9 +95,9 @@ theorem square10
 #print axioms square10
 
 theorem square18
-    (outer : ∀ a, ∃ u v w, Realizes s (delay a) 40 (Eight.Models (Eight.selectCell u v w)))
-    (early : Realizes s (delay f) 100 (Eight.Models Eight.stressF))
-    (late : Realizes s (delay g) 100 (Eight.Models Eight.stressS)) :
+    (outer : ∀ a, ∃ u v w, Realizes s (delay a) 40 (Eight.Models (Eight.selectCell u v w) (Eight.selectCellData u v w)))
+    (early : Realizes s (delay f) 100 (Eight.Models Eight.stressF Eight.stressFData))
+    (late : Realizes s (delay g) 100 (Eight.Models Eight.stressS Eight.stressSData)) :
     Result s delay best worst 412000 585500 429300 519300 90000 347 180 1928 := by
   refine combine s delay best worst f g 412000 585500 429300 519300 90000 347 180 1928
     ?_ ?_ ?_ (by decide) (by decide) (by decide) ext

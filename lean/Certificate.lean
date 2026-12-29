@@ -48,10 +48,24 @@ def Joined (x : Trace) : Prop :=
 -- First contact and current/chord estimates are external. An escape
 -- forces a nonpositive affine combination of the two endpoint margins
 -- for one face. A nonpositive endpoint alone also gives such weights.
-def ODEstep (margins : Margins) (x : Trace) : Prop :=
-  ∀ k b es, AtKnot x k (starts b) → b.all Box.ordered = true →
+def Escape (margins : Margins) (x : Trace) (k : Nat) (b : Slab) : Prop :=
+  ∀ es, AtKnot x k (starts b) → b.all Box.ordered = true →
     margins k b = some es → ¬ Tube x k b →
     ∃ e ∈ es, ∃ a b : Int, 0 ≤ a ∧ 0 ≤ b ∧ 0 < a+b ∧ a*e.1 + b*e.2 ≤ 0
+
+def ODEstep (rows : List Slab) (margins : Margins) (x : Trace) : Prop :=
+  ∀ k b, rows[k]? = some b → Escape margins x k b
+
+-- The same obligation on arbitrary slabs suffices for any archive.
+theorem weaker {rows : List Slab} {margins : Margins} {x : Trace}
+    (h : ∀ k b, Escape margins x k b) : ODEstep rows margins x :=
+  fun k b _ => h k b
+#print axioms weaker
+
+theorem inside_ok {rows : List Slab} {margins : Margins} {x : Trace}
+    (h : ∀ k b, rows[k]? = some b → Tube x k b) : ODEstep rows margins x :=
+  fun k b row _ _ _ _ fail => absurd (h k b row) fail
+#print axioms inside_ok
 
 theorem inward {e : Edge} (ok : strict e = true) {a b : Int}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (h : 0 < a+b) : 0 < a*e.1 + b*e.2 := by
@@ -71,8 +85,8 @@ def step (margins : Margins) (k : Nat) (prev : Ends) (b : Slab) : Bool :=
     | none => false
     | some es => es.length == 2*b.size && es.all strict
 
-theorem step_sound {margins : Margins} {x : Trace} (ode : ODEstep margins x)
-    (joins : Joined x) {k : Nat} {prev : Ends} {b : Slab} (init : AtKnot x k prev)
+theorem step_sound {margins : Margins} {x : Trace} {k : Nat} {b : Slab}
+    (ode : Escape margins x k b) (joins : Joined x) {prev : Ends} (init : AtKnot x k prev)
     (ok : step margins k prev b = true) : Tube x k b ∧ AtKnot x (k+1) (ends b) := by
   simp only [step, Bool.and_eq_true, beq_iff_eq] at ok
   obtain ⟨⟨heq,hord⟩,ok⟩ := ok
@@ -83,7 +97,7 @@ theorem step_sound {margins : Margins} {x : Trace} (ode : ODEstep margins x)
     split at ok
     · contradiction
     · rename_i es hs
-      obtain ⟨e,mem,a,c,ha,hc,h,le⟩ := ode k b es init hord hs fail
+      obtain ⟨e,mem,a,c,ha,hc,h,le⟩ := ode es init hord hs fail
       have all := (Bool.and_eq_true _ _).mp ok
       exact (Int.not_le_of_gt (inward (List.all_eq_true.mp all.2 e mem) ha hc h)) le
   refine ⟨t, ?_⟩
@@ -172,8 +186,18 @@ def replay (margins : Margins) (w : Window) : List Slab → Nat → Ends → Boo
 def accepts (margins : Margins) (w : Window) (init : Ends) (rows : List Slab) : Bool :=
   0 < w.late && w.early < w.late && replay margins w rows 0 init
 
+theorem replay_cons {m : Margins} {w : Window} {b : Slab} {bs : List Slab}
+    {k : Nat} {prev : Ends} (ok : replay m w (b::bs) k prev = true) :
+    step m k prev b = true ∧ event w k b = true ∧ replay m w bs (k+1) (ends b) = true := by
+  rw [replay] at ok
+  split at ok
+  · rename_i both
+    obtain ⟨s,e⟩ := (Bool.and_eq_true _ _).mp both
+    exact ⟨s,e,ok⟩
+  · contradiction
+
 theorem certificate {x : Trace} {w : Window} {margins : Margins} {init : Ends} {rows : List Slab}
-    (ode : ODEstep margins x) (joins : Joined x) (passage : Passage x w.out w.level)
+    (ode : ODEstep rows margins x) (joins : Joined x) (passage : Passage x w.out w.level)
     (start : AtKnot x 0 init) (ok : accepts margins w init rows = true) :
     w.early ≤ x.hitLo ∧ x.hitHi ≤ w.late := by
   simp only [accepts, Bool.and_eq_true, decide_eq_true_eq] at ok
@@ -181,20 +205,23 @@ theorem certificate {x : Trace} {w : Window} {margins : Margins} {init : Ends} {
   have inv : Progress x w 0 := by
     have := passage.initial
     simp [Progress] <;> omega
-  generalize 0 = k at start inv ok
+  have localRows : ∀ i b, rows[i]? = some b → Escape margins x (0+i) b := by
+    simpa only [Nat.zero_add] using ode
+  clear ode
+  generalize 0 = k at start inv ok localRows
   induction rows generalizing k init with
   | nil =>
     simp only [replay, decide_eq_true_eq] at ok
     unfold Progress at inv
     omega
   | cons b bs ih =>
-    rw [replay] at ok
-    split at ok
-    · rename_i both
-      obtain ⟨s,e⟩ := (Bool.and_eq_true _ _).mp both
-      obtain ⟨t,j⟩ := step_sound ode joins start s
-      exact ih (k+1) j (advance passage t inv e) ok
-    · contradiction
+    obtain ⟨s,e,tail⟩ := replay_cons ok
+    obtain ⟨t,j⟩ := step_sound (localRows 0 b rfl) joins start s
+    have rest : ∀ i v, bs[i]? = some v → Escape margins x (k+1+i) v := by
+      intro i v row
+      rw [show k+1+i = k+(i+1) by omega]
+      exact localRows (i+1) v row
+    exact ih (k+1) j (advance passage t inv e) tail rest
 #print axioms certificate
 
 end Delay

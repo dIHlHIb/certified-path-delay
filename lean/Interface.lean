@@ -34,7 +34,7 @@ theorem eval_mono {f g : Curve} {a b : Int} (ha : 0 ≤ a) (hb : 0 ≤ b)
 theorem knot (k i : Nat) : line k i 1 0 = D*k ∧ line k i 0 1 = D*k+D := by
   constructor <;> simp [line,Curve.eval]
 
-theorem ode : ODEstep margins signal := by
+theorem ode : ∀ k b, Escape margins signal k b := by
   intro k b es start _ hm fail
   unfold margins at hm
   split at hm
@@ -93,8 +93,8 @@ theorem start : AtKnot signal 0 #[(0,0)] := by
   decide
 
 -- Every hypothesis of `certificate` is met and the bound is not empty.
-theorem together : ODEstep margins signal ∧ Joined signal ∧ Passage signal 0 half ∧
+theorem together : ODEstep ((List.range 6).map band) margins signal ∧ Joined signal ∧ Passage signal 0 half ∧
     AtKnot signal 0 #[(0,0)] ∧ 4 ≤ signal.hitLo ∧ signal.hitHi ≤ 6 :=
-  ⟨ode,joined,passage,start,certificate (w := early) ode joined passage start accepted⟩
+  ⟨weaker ode,joined,passage,start,certificate (w := early) (weaker ode) joined passage start accepted⟩
 #print axioms together
 end Delay.Sample

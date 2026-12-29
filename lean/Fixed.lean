@@ -53,14 +53,17 @@ def validate (margins : Margins) (w : Window) (init : Ends)
   | some bs => accepts margins w init bs
 
 theorem valid_sound {x : Trace} {w : Window} {margins : Margins} {init : Ends}
-    {text : String} {diff : Bool} (ode : ODEstep margins x) (joins : Joined x)
+    {text : String} {diff : Bool}
+    (ode : ODEstep ((readRows init text diff).getD []) margins x) (joins : Joined x)
     (passage : Passage x w.out w.level) (start : AtKnot x 0 init)
     (ok : validate margins w init text diff = true) :
     w.early ≤ x.hitLo ∧ x.hitHi ≤ w.late := by
   unfold validate at ok
   split at ok
   · contradiction
-  · exact certificate ode joins passage start ok
+  · rename_i rows decoded
+    rw [decoded] at ode
+    exact certificate (rows := rows) ode joins passage start ok
 #print axioms valid_sound
 namespace Eight
 def low := 32*S/100
@@ -225,19 +228,21 @@ def check (p : Case) (lo hi : Int) (data : String) :=
   ((lo+50000)*p.m % 10000 == 0) && ((hi+50000)*p.m % 10000 == 0) &&
     validate (slab p) (window p lo hi) (initial p) data true
 
-def Models (p : Case) (x : Trace) : Prop :=
-  ODEstep (slab p) x ∧ Joined x ∧ Passage x 7 half ∧ AtKnot x 0 (initial p)
+def archive (p : Case) (data : String) := (readRows (initial p) data true).getD []
+
+def Models (p : Case) (data : String) (x : Trace) : Prop :=
+  ODEstep (archive p data) (slab p) x ∧ Joined x ∧ Passage x 7 half ∧ AtKnot x 0 (initial p)
 
 -- Delays are in 10^(-4) ps. Clear the denominator m, subtract 5 ps.
 def Interval (p : Case) (x : Trace) (lo hi : Int) : Prop :=
   (lo+50000)*p.m ≤ x.hitLo*10000 ∧ x.hitHi*10000 ≤ (hi+50000)*p.m
 
 theorem checked_delay {p : Case} {x : Trace} {lo hi : Int} {data : String}
-    (accept : check p lo hi data = true) (model : Models p x) : Interval p x lo hi := by
+    (accept : check p lo hi data = true) (model : Models p data x) : Interval p x lo hi := by
   simp only [check, Bool.and_eq_true, beq_iff_eq] at accept
   obtain ⟨⟨a,b⟩,h⟩ := accept
   obtain ⟨ode,j,pa,z⟩ := model
-  have iv := valid_sound ode j (w := window p lo hi) pa z h
+  have iv := valid_sound (text := data) (diff := true) ode j (w := window p lo hi) pa z h
   simp only [window] at iv
   unfold Interval
   omega

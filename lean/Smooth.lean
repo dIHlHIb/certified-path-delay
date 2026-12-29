@@ -295,15 +295,17 @@ def check (p : Case) (lo hi : Int) (samples : Option Grid) (text : String) : Boo
       accepts (slab p tab) (window p lo hi) (initial p) rows
   | _, _ => false
 
-def Models (p : Case) (samples : Option Grid) (x : Trace) : Prop :=
-  (∀ tab, samples = some tab → ODEstep (slab p tab) x) ∧
+def archive (p : Case) (text : String) := (readLinear p text).getD []
+
+def Models (p : Case) (samples : Option Grid) (text : String) (x : Trace) : Prop :=
+  (∀ tab, samples = some tab → ODEstep (archive p text) (slab p tab) x) ∧
   Joined x ∧ Passage x 7 (U/2) ∧ AtKnot x 0 (initial p)
 
 def Interval (p : Case) (x : Trace) (lo hi : Int) : Prop :=
   (lo+50000)*p.m ≤ x.hitLo*10000 ∧ x.hitHi*10000 ≤ (hi+50000)*p.m
 
 theorem checked_delay {p : Case} {lo hi : Int} {samples : Option Grid} {text : String}
-    {x : Trace} (accept : check p lo hi samples text = true) (model : Models p samples x) :
+    {x : Trace} (accept : check p lo hi samples text = true) (model : Models p samples text x) :
     Interval p x lo hi := by
   simp only [check, Bool.and_eq_true, beq_iff_eq] at accept
   obtain ⟨⟨a,b⟩,ok⟩ := accept
@@ -316,7 +318,10 @@ theorem checked_delay {p : Case} {lo hi : Int} {samples : Option Grid} {text : S
     | some rows =>
       rw [hrows] at ok
       have h := (Bool.and_eq_true _ _).mp ok
-      have iv := certificate (w := window p lo hi) (ode tab rfl) j pa z h.2
+      have localRows := ode tab rfl
+      unfold archive at localRows
+      rw [hrows] at localRows
+      have iv := certificate (rows := rows) (w := window p lo hi) localRows j pa z h.2
       simp only [window] at iv
       unfold Interval
       omega

@@ -13,9 +13,9 @@ variable (s : Scale D) (delay : A → D) (best worst : D)
 include ext
 
 theorem inverters
-    (outer : ∀ a, Realizes s (delay a) 100 (Smooth.Models Smooth.box Smooth.samples))
-    (early : Realizes s (delay f) 200 (Smooth.Models Smooth.fast Smooth.samples))
-    (late : Realizes s (delay g) 200 (Smooth.Models Smooth.slow Smooth.samples)) :
+    (outer : ∀ a, Realizes s (delay a) 100 (Smooth.Models Smooth.box Smooth.samples Smooth.boxData))
+    (early : Realizes s (delay f) 200 (Smooth.Models Smooth.fast Smooth.samples Smooth.fastData))
+    (late : Realizes s (delay g) 200 (Smooth.Models Smooth.slow Smooth.samples Smooth.slowData)) :
     Result s delay best worst 485600 658800 507950 607600 99650 3464 1993 1739 := by
   refine combine s delay best worst f g 485600 658800 507950 607600 99650 3464 1993 1739
     ?_ ?_ ?_ (by decide) (by decide) (by decide) ext
@@ -38,9 +38,9 @@ theorem inverters
 #print axioms inverters
 
 theorem mixed
-    (outer : ∀ a, Realizes s (delay a) 100 (Smooth.Models Smooth.long Smooth.samples))
-    (early : Realizes s (delay f) 100 (Smooth.Models Smooth.longfast Smooth.samples))
-    (late : Realizes s (delay g) 100 (Smooth.Models Smooth.longslow Smooth.samples)) :
+    (outer : ∀ a, Realizes s (delay a) 100 (Smooth.Models Smooth.long Smooth.samples Smooth.longData))
+    (early : Realizes s (delay f) 100 (Smooth.Models Smooth.longfast Smooth.samples Smooth.longfastData))
+    (late : Realizes s (delay g) 100 (Smooth.Models Smooth.longslow Smooth.samples Smooth.longslowData)) :
     Result s delay best worst 480900 687100 517400 614300 96900 2062 969 2128 := by
   refine combine s delay best worst f g 480900 687100 517400 614300 96900 2062 969 2128
     ?_ ?_ ?_ (by decide) (by decide) (by decide) ext

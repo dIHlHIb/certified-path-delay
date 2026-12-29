@@ -8,7 +8,9 @@ How long can a signal take to pass through eight logic gates when each transisto
 
 Run the independent Lean replay with `LEAN=/path/to/lean sh check.sh`. It uses Python 3.9+ with `lzma` and `cc`, works offline and needs no mathlib. [Proof status and trust](STATUS.md) lists the theorems, assumptions, all 19 uses of `native_decide` and four mutations that must fail.
 
-Lean checks the integer barrier and crossing tests for twelve square-law and six smooth certificates. It proves a confinement lemma for abstract face slacks under local sign and compactness hypotheses. The delay proofs assume that a trace stays inside every ordered slab with an enclosed start and strictly positive computed margins. They derive the reported intervals, five-cell coverage and conditional corner comparisons. With the stated witness, scale and extrema hypotheses they also derive bounds on the supremum, infimum, spread and cross-multiplied width ratios.
+Lean checks the integer barrier and crossing tests for twelve square-law and six smooth certificates. It proves a confinement lemma for abstract face slacks under local sign and compactness hypotheses. The delay proofs assume that a trace stays inside each archived slab at its recorded step given an enclosed start and strictly positive computed margins. They derive the reported intervals, five-cell coverage and conditional corner comparisons. With the stated witness, scale and extrema hypotheses they also derive bounds on the supremum, infimum, spread and cross-multiplied width ratios.
+
+Lean [constructs a trace satisfying the model hypotheses for each of the eighteen cases](lean/Witnesses.lean), but this does not show that any such trace solves the circuit equations.
 
 **Applying these bounds to the physical trajectories remains conditional.** The assumptions include the local contact estimates, joined observations, initial state, first-touch interpretation and correct correspondence of each trace to fixed parameters. The analytic device estimates, existence and continuation of solutions and correctness of the original programs remain outside Lean.
 

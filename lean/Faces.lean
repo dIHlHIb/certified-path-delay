@@ -108,31 +108,32 @@ theorem confine (strong : ¬ ∃ e ∈ es, Weak e) (u : f.s.T) :
 #print axioms confine
 end Faces
 
--- Supply the local signs on a trajectory through each slab and link
+-- Supply the local signs on a trajectory through each archived slab and link
 -- simultaneous feasibility to the rounded observations.
-def LocalModel (margins : Margins) (x : Trace) : Prop :=
-  ∀ k b es, AtKnot x k (starts b) → b.all Box.ordered = true →
+def LocalModel (rows : List Slab) (margins : Margins) (x : Trace) : Prop :=
+  ∀ k b, rows[k]? = some b → ∀ es, AtKnot x k (starts b) → b.all Box.ordered = true →
     margins k b = some es → ∃ f : Faces es,
       (∀ t, feasible f.s f.slack es.length t) → Tube x k b
 
-theorem fromFaces {m : Margins} {x : Trace} (h : LocalModel m x) : ODEstep m x := by
-  intro k b es init ord tests escape
-  obtain ⟨f,read⟩ := h k b es init ord tests
+theorem fromFaces {rows : List Slab} {m : Margins} {x : Trace}
+    (h : LocalModel rows m x) : ODEstep rows m x := by
+  intro k b row es init ord tests escape
+  obtain ⟨f,read⟩ := h k b row es init ord tests
   apply Classical.byContradiction
   intro strong
   exact escape (read (f.confine strong))
 #print axioms fromFaces
 
-theorem Eight.ofFaces {p : Eight.Case} {x : Trace}
-    (h : LocalModel (Eight.slab p) x) (j : Joined x) (pa : Passage x 7 half)
-    (z : AtKnot x 0 (Eight.initial p)) : Eight.Models p x :=
+theorem Eight.ofFaces {p : Eight.Case} {data : String} {x : Trace}
+    (h : LocalModel (Eight.archive p data) (Eight.slab p) x) (j : Joined x) (pa : Passage x 7 half)
+    (z : AtKnot x 0 (Eight.initial p)) : Eight.Models p data x :=
   ⟨fromFaces h,j,pa,z⟩
 #print axioms Eight.ofFaces
 
-theorem Smooth.ofFaces {p : Smooth.Case} {samples : Option Smooth.Grid} {x : Trace}
-    (h : ∀ tab, samples = some tab → LocalModel (Smooth.slab p tab) x)
+theorem Smooth.ofFaces {p : Smooth.Case} {samples : Option Smooth.Grid} {text : String} {x : Trace}
+    (h : ∀ tab, samples = some tab → LocalModel (Smooth.archive p text) (Smooth.slab p tab) x)
     (j : Joined x) (pa : Passage x 7 (Smooth.U/2)) (z : AtKnot x 0 (Smooth.initial p)) :
-    Smooth.Models p samples x :=
+    Smooth.Models p samples text x :=
   ⟨fun tab eq => fromFaces (h tab eq),j,pa,z⟩
 #print axioms Smooth.ofFaces
 end Delay

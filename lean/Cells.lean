@@ -66,9 +66,9 @@ theorem wholeBox {A D : Type} [LE D] [Sub D] (s : Scale D) (delay : A → D)
     (a b : A → Nat → V)
     (box : ∀ t i, i < 8 → Inside v (a t i) (low,high) ∧ Inside v (b t i) (low,high))
     (outer : ∀ t u w z, Member v (a t) (b t) (selectCell u w z) →
-      Realizes s (delay t) 40 (Models (selectCell u w z)))
-    (early : Realizes s (delay f) 100 (Models stressF))
-    (late : Realizes s (delay g) 100 (Models stressS)) :
+      Realizes s (delay t) 40 (Models (selectCell u w z) (selectCellData u w z)))
+    (early : Realizes s (delay f) 100 (Models stressF stressFData))
+    (late : Realizes s (delay g) 100 (Models stressS stressSData)) :
     Result s delay best worst 412000 585500 429300 519300 90000 347 180 1928 := by
   refine square18 s delay best worst ext f g ?_ early late
   intro t

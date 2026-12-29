@@ -32,9 +32,10 @@ ban = (r"\b(sorry|sorryAx|admit|axiom|unsafe|implemented_by|extern|opaque|partia
 smooth = ("box", "long", "fast", "slow", "longfast", "longslow")
 for case in smooth:
     native.update(f"Delay.Smooth.{case}_{kind}" for kind in ("table", "delay"))
+native.update({n.removesuffix("_table") + "_witness" for n in native if n.endswith("_table")})
 order = ["Certificate", "Fixed", "Rows", "Matrices", "Cases", "Consequences", "Interface", "Charge", "Arithmetic", "Smooth",
-         "Faces", "Bounds", "Cells", "Paths", "Mutations",
-         *["Run"+case.capitalize() for case in smooth], "Results"]
+         "Witness", "Faces", "Bounds", "Cells", "Paths", "Mutations",
+         *["Run"+case.capitalize() for case in smooth], "Results", "Witnesses"]
 compiled = {"Certificate", "Fixed", "Charge", "Smooth"}
 
 # The square files hold one header line and the controls. Lean receives the
@@ -166,5 +167,14 @@ def check(top):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as directory:
-        check(Path(directory).resolve())
+    directory = Path(tempfile.mkdtemp()).resolve()
+    try:
+        check(directory)
+    finally:
+        # Only the files in these two flat build directories belong to replay.
+        for folder in (directory / "lean", directory / "data"):
+            if folder.exists():
+                for file in folder.iterdir():
+                    file.unlink()
+                folder.rmdir()
+        directory.rmdir()
