@@ -12,7 +12,9 @@ Lean checks the integer barrier and crossing tests for twelve square-law and six
 
 Lean [constructs a trace satisfying the model hypotheses for each of the eighteen cases](lean/Witnesses.lean), but this does not show that any such trace solves the circuit equations.
 
-**Applying these bounds to the physical trajectories remains conditional.** The assumptions include the local contact estimates, joined observations, initial state, first-touch interpretation and correct correspondence of each trace to fixed parameters. The analytic device estimates, existence and continuation of solutions and correctness of the original programs remain outside Lean.
+**Applying these bounds to the physical trajectories remains conditional.** For a physical delay require ordered ticks bracketing the same continuous first touch. The square `Models` premise alone permits a negative upper tick because its crossing rule only bounds that tick from above. The paper supplies the circuit interpretation. The assumptions include the local contact estimates, joined observations, initial state, first-touch interpretation and correct correspondence of each trace to fixed parameters. The analytic device estimates, existence and continuation of solutions and correctness of the original programs remain outside Lean.
+
+The external replay driver pairs archive headers and controls with cases and units. The checks rely on 19 uses of native evaluation and the corresponding compiler and runtime. Floating exponential and logarithm evaluations propose charge brackets. Integer residual, interpolation and tail checks justify them.
 
 ## What was known
 
